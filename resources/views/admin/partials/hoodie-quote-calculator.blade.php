@@ -82,10 +82,21 @@
                     products.value = item.product_id || '';
                 };
                 filter(); search.addEventListener('input', () => { item.search = search.value; filter(); });
-                products.addEventListener('change', () => { item.product_id = products.value; item.prints = []; invalidate(); render(); });
+                products.addEventListener('change', () => { item.product_id = products.value; item.prints = []; item.model_label = null; item.quality_label = null; invalidate(); render(); });
                 const product = c.products.find(p => String(p.id) === String(item.product_id));
+                for (const [key, caption] of [['model_label', 'Modello'], ['quality_label', 'Qualità']]) {
+                    const input = document.createElement('input'); input.type = 'text'; input.maxLength = 255;
+                    input.value = item[key] ?? product?.[key] ?? ''; input.placeholder = caption === 'Qualità' ? 'Es. Basic, Premium, Organic' : 'Es. Cappuccio, Zip, Girocollo, T-shirt';
+                    if (key === 'model_label') {
+                        const suggestions = document.createElement('datalist'); suggestions.id = 'quote-model-options-' + index;
+                        for (const name of ['Cappuccio', 'Zip', 'Girocollo', 'T-shirt', 'Polo', 'Giacca', 'Softshell', 'Gilet', 'Pantaloni', 'Pantaloncini', 'Cappellino']) suggestions.append(new Option(name, name));
+                        input.setAttribute('list', suggestions.id); productFields.append(suggestions);
+                    }
+                    field(productFields, caption, input);
+                    input.addEventListener('input', () => { item[key] = input.value; invalidate(); });
+                }
                 const quantity = document.createElement('input'); quantity.type = 'number'; quantity.step = '1';
-                quantity.min = c.minimum_quantity; quantity.max = c.maximum_quantity; quantity.value = item.quantity;
+                quantity.min = c.minimum_quantity; quantity.value = item.quantity;
                 field(productFields, 'Quantità', quantity);
                 quantity.addEventListener('input', () => { item.quantity = quantity.value; invalidate(); });
                 const allowedPositions = Object.fromEntries(Object.entries(positions).filter(([side]) => Object.keys(product?.positions?.[side] || {}).length));
@@ -110,6 +121,9 @@
                 const note = document.createElement('p'); note.className = 'catalog-help';
                 note.textContent = !product ? 'Seleziona un prodotto dal catalogo.' : !product.has_prices ? 'Listino mancante: configura i prezzi nel catalogo CRM.' : !Object.keys(allowedPositions).length ? 'Nessuna lavorazione abilitata. Puoi preventivare il prodotto neutro.' : 'Senza stampe il prodotto viene preventivato neutro.';
                 section.append(note);
+                const minimumNote = document.createElement('p'); minimumNote.className = 'catalog-help';
+                minimumNote.textContent = 'Qualsiasi quantità da 1 pezzo. Minimo d’ordine complessivo: ' + new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR'}).format(c.minimum_order_amount_inc_vat / 100) + ' IVA inclusa, spedizione esclusa. L’eventuale adeguamento sarà indicato nel messaggio.';
+                section.append(minimumNote);
             } else {
                 const message = document.createElement('p'); message.textContent = item.error || 'Caricamento listino…'; section.append(message);
                 if (item.error) section.append(button('Riprova', () => load(item)));
@@ -152,7 +166,7 @@
         try {
             const response = await fetch(panel.dataset.url, {
                 method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token())},
-                body: JSON.stringify({items: items.map(item => ({product_id: item.product_id, quantity: item.quantity, prints: item.prints}))}),
+                body: JSON.stringify({items: items.map(item => ({product_id: item.product_id, quantity: item.quantity, prints: item.prints, model_label: item.model_label, quality_label: item.quality_label}))}),
             });
             const data = await response.json();
             if (revision !== currentRevision) return;

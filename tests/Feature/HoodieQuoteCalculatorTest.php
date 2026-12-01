@@ -104,6 +104,21 @@ class HoodieQuoteCalculatorTest extends TestCase
         $item['prints'] = [];
         $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
             ->assertOk()->assertJsonPath('orders.0.items.0.unit', 1000);
+        $item['model_label'] = 'Polo';
+        $item['quality_label'] = 'Premium';
+        $item['quantity'] = 1;
+        $small = $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
+            ->assertOk()->assertJsonPath('orders.0.calculated_subtotal', 1000)->assertJsonPath('orders.0.subtotal', 12295)
+            ->assertJsonPath('orders.0.total', 15990);
+        $this->assertStringContainsString('Adeguamento al minimo d’ordine: EUR 112,95 + IVA', $small->json('message'));
+        $this->assertStringContainsString('Minimo d’ordine: EUR 150,00 IVA inclusa', $small->json('message'));
+        $this->assertStringContainsString('Totale ordine, IVA e spedizione incluse:', $small->json('message'));
+        $this->assertStringNotContainsString('TOTALE ORDINE', $small->json('message'));
+        $this->assertStringContainsString('Modello: Polo', $small->json('message'));
+        $this->assertStringContainsString('Qualità: Premium', $small->json('message'));
+        $item['quantity'] = 3000;
+        $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
+            ->assertOk()->assertJsonPath('orders.0.items.0.quantity', 3000);
         $product->update(['is_active' => false]);
         $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
             ->assertUnprocessable()->assertJsonValidationErrors('items.0');

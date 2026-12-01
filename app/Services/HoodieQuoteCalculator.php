@@ -118,8 +118,8 @@ class HoodieQuoteCalculator
                 }
                 $product = $c['crm_products'][$item['family'] === 'tshirt' ? $quality : $item['model']][$quality];
                 $options[$index][] = $quote + ['quantity' => (int) $item['quantity'], 'quality' => $quality,
-                    'label' => $direct ? 'Prodotto' : $qualities[$quality], 'product' => $product['code'].' · '.$product['name'],
-                    'model_label' => $item['family'] === 'tshirt' ? 'T-shirt' : $c['models'][$item['model']]];
+                    'label' => $direct ? (trim($item['quality_label'] ?? '') ?: ($product['quality_label'] ?: 'Non specificata')) : $qualities[$quality], 'product' => $product['code'].' · '.$product['name'],
+                    'model_label' => $direct ? (trim($item['model_label'] ?? '') ?: ($product['model_label'] ?: 'Non specificato')) : ($item['family'] === 'tshirt' ? 'T-shirt' : $c['models'][$item['model']])];
             }
         }
         $scenarios = [[]];
@@ -140,7 +140,9 @@ class HoodieQuoteCalculator
             $vat = (int) round($subtotal * $c['vat_rate'] / 100);
             $shipping = $subtotal + $vat < (int) round($c['free_shipping_threshold_inc_vat'] * 100) ? (int) round($c['shipping_cost'] * 100) : 0;
             foreach ($rows as $rowIndex => $row) {
-                $lines[] = ($rowIndex + 1).'. '.$row['model_label'].' · '.$row['label'].' · '.$row['product'];
+                $lines[] = ($rowIndex + 1).'. '.$row['product'];
+                $lines[] = 'Modello: '.$row['model_label'];
+                $lines[] = 'Qualità: '.$row['label'];
                 $lines[] = 'Quantità: '.$row['quantity'].' pezzi';
                 $lines[] = 'Personalizzazioni: '.($row['selection_label'] ?: 'Nessuna (prodotto neutro)');
                 $lines[] = 'Prezzo: '.$money($row['unit']).' / pz + IVA';
@@ -148,11 +150,16 @@ class HoodieQuoteCalculator
                 if ($row['setup_count']) $lines[] = 'Impianti ricamo: '.$row['setup_count'].' · '.$money($row['setup_total']).' + IVA';
                 $lines[] = '';
             }
-            if ($subtotal > $calculated) $lines[] = 'Minimo d’ordine applicato: '.$money($minimum).' + IVA';
+            if ($subtotal > $calculated) {
+                $lines[] = 'Importo calcolato per prodotti e lavorazioni: '.$money($calculated).' + IVA';
+                $lines[] = 'Minimo d’ordine: '.$money($minimum + (int) round($minimum * $c['vat_rate'] / 100)).' IVA inclusa, spedizione esclusa';
+                $lines[] = 'Adeguamento al minimo d’ordine: '.$money($subtotal - $calculated).' + IVA';
+                $lines[] = 'Per questa quantità si applica il minimo d’ordine complessivo.';
+            }
             $lines[] = 'Imponibile ordine: '.$money($subtotal);
             $lines[] = 'IVA '.$c['vat_rate'].'%: '.$money($vat);
             $lines[] = 'Spedizione: '.($shipping ? $money($shipping).' IVA inclusa' : 'gratuita');
-            $lines[] = 'TOTALE ORDINE, IVA e spedizione incluse: '.$money($subtotal + $vat + $shipping);
+            $lines[] = 'Totale ordine, IVA e spedizione incluse: '.$money($subtotal + $vat + $shipping);
             $lines[] = '';
             $orders[] = ['items' => $rows, 'calculated_subtotal' => $calculated, 'subtotal' => $subtotal, 'vat' => $vat, 'shipping' => $shipping, 'total' => $subtotal + $vat + $shipping];
         }
