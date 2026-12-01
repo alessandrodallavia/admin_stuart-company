@@ -79,6 +79,91 @@ class HoodieQuoteCalculator
         return $defaults;
     }
 
+    public function generateOrder(array $items): array
+    {
+        $money = static fn (int $cents): string => 'EUR '.number_format($cents / 100, 2, ',', '.');
+        $options = [];
+        $combinations = 1;
+        foreach ($items as $index => $item) {
+            $direct = isset($item['product_id']);
+            if ($direct) {
+                $directCatalog ??= app(WhatsappCrmQuoteCatalog::class)->build();
+                $c = $directCatalog;
+                $item['family'] = 'crm';
+                $item['model'] = (string) $item['product_id'];
+                $item['qualities'] = [$item['model']];
+            } else {
+                $c = $this->catalog($item['family']);
+            }
+            $qualities = $c['qualities'] ?? $c['models'];
+            if (! in_array($item['model'], $item['family'] === 'tshirt' ? ['tshirt'] : array_map('strval', array_keys($c['models'])), true)
+                || $item['quantity'] < $c['minimum_quantity'] || $item['quantity'] > $c['custom_quote_above_quantity']) {
+                throw ValidationException::withMessages(["items.$index" => 'Modello o quantità non validi per il prodotto '.($index + 1).'.']);
+            }
+            $selected = array_unique($item['qualities']);
+            $combinations *= count($selected);
+            if ($combinations > 30) {
+                throw ValidationException::withMessages(['items' => 'Troppe combinazioni: riduci le qualità confrontate (massimo 30 soluzioni).']);
+            }
+            foreach ($selected as $quality) {
+                if (! isset($qualities[$quality])) {
+                    throw ValidationException::withMessages(["items.$index.qualities" => 'Qualità non valida.']);
+                }
+                try {
+                    // Load the shared pricing support before calling its multiple-print entry point.
+                    require_once rtrim(config('landing_quote.path'), '/').'/app/Support/CrmPositionPricing.php';
+                    $quote = CrmPositionPricing::quotePrints($c, $item['family'] === 'tshirt' ? $quality : $item['model'], $quality, $item['prints'], (int) $item['quantity'], $direct);
+                } catch (\InvalidArgumentException|RuntimeException $e) {
+                    throw ValidationException::withMessages(["items.$index" => 'Prodotto '.($index + 1).': '.$e->getMessage()]);
+                }
+                $product = $c['crm_products'][$item['family'] === 'tshirt' ? $quality : $item['model']][$quality];
+                $options[$index][] = $quote + ['quantity' => (int) $item['quantity'], 'quality' => $quality,
+                    'label' => $direct ? 'Prodotto' : $qualities[$quality], 'product' => $product['code'].' · '.$product['name'],
+                    'model_label' => $item['family'] === 'tshirt' ? 'T-shirt' : $c['models'][$item['model']]];
+            }
+        }
+        $scenarios = [[]];
+        foreach ($options as $rows) {
+            $next = [];
+            foreach ($scenarios as $scenario) {
+                foreach ($rows as $row) $next[] = [...$scenario, $row];
+            }
+            $scenarios = $next;
+        }
+        $lines = ['Perfetto, grazie!', '', 'Ecco il preventivo completo per il suo progetto:', ''];
+        $orders = [];
+        foreach ($scenarios as $index => $rows) {
+            if (count($scenarios) > 1) $lines[] = 'SOLUZIONE '.($index + 1);
+            $calculated = array_sum(array_column($rows, 'calculated_subtotal'));
+            $minimum = max(array_column($rows, 'minimum_order_amount'));
+            $subtotal = max($calculated, $minimum);
+            $vat = (int) round($subtotal * $c['vat_rate'] / 100);
+            $shipping = $subtotal + $vat < (int) round($c['free_shipping_threshold_inc_vat'] * 100) ? (int) round($c['shipping_cost'] * 100) : 0;
+            foreach ($rows as $rowIndex => $row) {
+                $lines[] = ($rowIndex + 1).'. '.$row['model_label'].' · '.$row['label'].' · '.$row['product'];
+                $lines[] = 'Quantità: '.$row['quantity'].' pezzi';
+                $lines[] = 'Personalizzazioni: '.($row['selection_label'] ?: 'Nessuna (prodotto neutro)');
+                $lines[] = 'Prezzo: '.$money($row['unit']).' / pz + IVA';
+                $lines[] = 'Totale prodotti: '.$money($row['items_subtotal']).' + IVA';
+                if ($row['setup_count']) $lines[] = 'Impianti ricamo: '.$row['setup_count'].' · '.$money($row['setup_total']).' + IVA';
+                $lines[] = '';
+            }
+            if ($subtotal > $calculated) $lines[] = 'Minimo d’ordine applicato: '.$money($minimum).' + IVA';
+            $lines[] = 'Imponibile ordine: '.$money($subtotal);
+            $lines[] = 'IVA '.$c['vat_rate'].'%: '.$money($vat);
+            $lines[] = 'Spedizione: '.($shipping ? $money($shipping).' IVA inclusa' : 'gratuita');
+            $lines[] = 'TOTALE ORDINE, IVA e spedizione incluse: '.$money($subtotal + $vat + $shipping);
+            $lines[] = '';
+            $orders[] = ['items' => $rows, 'calculated_subtotal' => $calculated, 'subtotal' => $subtotal, 'vat' => $vat, 'shipping' => $shipping, 'total' => $subtotal + $vat + $shipping];
+        }
+        $days = max(array_map(fn ($rows) => max(array_column($rows, 'shipping_days')), $options));
+        $lines[] = "Tempi: spedizione entro {$days} giorni lavorativi dalla conferma dell'ordine e della grafica, con consegna normalmente in {$c['courier_delivery']} lavorative dalla spedizione.";
+        $lines[] = '';
+        $lines[] = 'Se il preventivo è in linea con le sue aspettative, preparerò gratuitamente i mockup e le schede prodotto, così potrà valutare caratteristiche, colori e taglie senza impegno.';
+
+        return ['message' => implode("\n", $lines), 'orders' => $orders];
+    }
+
     public function generate(array $selection): array
     {
         $family = $selection['family'] ?? 'hoodie';

@@ -46,6 +46,69 @@ class HoodieQuoteCalculatorTest extends TestCase
         }
     }
 
+    public function test_order_charges_repeated_prints_and_shipping_once_for_mixed_products(): void
+    {
+        $this->tshirts();
+        $heart = CrmPrintType::where('code', 'STAMPA_CUORE')->value('id');
+        $items = [
+            ['family' => 'hoodie', 'model' => 'hood', 'quantity' => 10, 'qualities' => ['economic'], 'prints' => [
+                ['position' => 'front', 'print_type_id' => $heart],
+                ['position' => 'front', 'print_type_id' => $heart],
+            ]],
+            ['family' => 'tshirt', 'model' => 'tshirt', 'quantity' => 15, 'qualities' => ['economic'], 'prints' => [
+                ['position' => 'front', 'print_type_id' => $heart],
+            ]],
+        ];
+        $response = $this->actingAs($this->owner(), 'admin')->postJson(route('admin.conversations.hoodie-quote.preview', $this->conversation()), ['items' => $items])
+            ->assertOk()->assertJsonPath('orders.0.items.0.unit', 1200)
+            ->assertJsonPath('orders.0.items.1.unit', 700)
+            ->assertJsonPath('orders.0.subtotal', 22500)
+            ->assertJsonPath('orders.0.shipping', 0)
+            ->assertJsonPath('orders.0.total', 27450);
+        $this->assertSame(2, substr_count($response->json('orders.0.items.0.selection_label'), 'Fronte:'));
+        $this->assertSame(0, WhatsappMessage::count());
+
+        $items[1]['prints'][0]['position'] = 'sleeve_right';
+        $this->postJson(route('admin.conversations.hoodie-quote.preview', $this->conversation()), ['items' => $items])
+            ->assertUnprocessable()->assertJsonValidationErrors('items.1');
+    }
+
+    public function test_order_comparison_builds_separate_complete_solutions(): void
+    {
+        $heart = CrmPrintType::where('code', 'STAMPA_CUORE')->value('id');
+        $item = ['family' => 'hoodie', 'model' => 'hood', 'quantity' => 10, 'qualities' => ['economic', 'basic'],
+            'prints' => [['position' => 'front', 'print_type_id' => $heart]]];
+        $result = app(HoodieQuoteCalculator::class)->generateOrder([$item]);
+        $this->assertCount(2, $result['orders']);
+        $this->assertSame(12295, $result['orders'][0]['subtotal']);
+        $this->assertSame(990, $result['orders'][0]['shipping']);
+        $this->assertStringContainsString('SOLUZIONE 2', $result['message']);
+    }
+
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    public function test_direct_crm_product_does_not_require_calculator_slot_or_public_visibility(): void
+    {
+        $product = CrmProduct::create(['code' => 'POLO-EXTRA', 'name' => 'Polo fuori calcolatore', 'unit_cost' => 1, 'is_active' => true, 'is_visible_on_site' => false]);
+        $product->priceTiers()->create(['min_quantity' => 1, 'max_quantity' => null, 'unit_price' => 10, 'unit_cost' => 1]);
+        $heart = CrmPrintType::where('code', 'STAMPA_CUORE')->value('id');
+        DB::table('crm_product_position_print_type')->insert(['crm_product_id' => $product->id, 'position' => 'front', 'crm_print_type_id' => $heart]);
+        $conversation = $this->conversation();
+        $this->actingAs($this->owner(), 'admin')->getJson(route('admin.conversations.hoodie-quote.catalog', $conversation).'?scope=crm')
+            ->assertOk()->assertJsonFragment(['code' => 'POLO-EXTRA']);
+        $item = ['product_id' => $product->id, 'quantity' => 20, 'prints' => [
+            ['position' => 'front', 'print_type_id' => $heart], ['position' => 'front', 'print_type_id' => $heart],
+        ]];
+        $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
+            ->assertOk()->assertJsonPath('orders.0.items.0.unit', 1200)->assertJsonPath('orders.0.total', 29280);
+        $item['prints'] = [];
+        $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
+            ->assertOk()->assertJsonPath('orders.0.items.0.unit', 1000);
+        $product->update(['is_active' => false]);
+        $this->postJson(route('admin.conversations.hoodie-quote.preview', $conversation), ['items' => [$item]])
+            ->assertUnprocessable()->assertJsonValidationErrors('items.0');
+    }
+
     private function tshirts(): void
     {
         foreach (['economic' => 6, 'basic' => 8, 'premium' => 10] as $quality => $price) {

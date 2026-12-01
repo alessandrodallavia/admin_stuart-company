@@ -16,6 +16,9 @@ class HoodieQuoteController extends Controller
     {
         abort_unless($conversation->mode === 'manual', 403);
         try {
+            if ($request->query('scope') === 'crm') {
+                return response()->json(app(\App\Services\WhatsappCrmQuoteCatalog::class)->products());
+            }
             $data = $request->validate(['family' => ['nullable', Rule::in(['hoodie', 'tshirt'])]]);
             $family = $data['family'] ?? ($conversation->lead?->calculator_used && ! $conversation->lead->isHoodieRequest() ? 'tshirt' : 'hoodie');
             $c = $calculator->catalog($family);
@@ -39,6 +42,22 @@ class HoodieQuoteController extends Controller
     {
         abort_unless($conversation->mode === 'manual', 403);
         try {
+            if ($request->has('items')) {
+                $data = $request->validate([
+                    'items' => ['required', 'array', 'min:1', 'max:20'],
+                    'items.*.product_id' => ['sometimes', 'required', 'integer', 'min:1'],
+                    'items.*.family' => ['required_without:items.*.product_id', Rule::in(['hoodie', 'tshirt'])],
+                    'items.*.model' => ['required_without:items.*.product_id', 'string'],
+                    'items.*.quantity' => ['required', 'integer', 'min:1', 'max:2000'],
+                    'items.*.qualities' => ['required_without:items.*.product_id', 'array', 'min:1', 'max:10'],
+                    'items.*.qualities.*' => ['required', 'string'],
+                    'items.*.prints' => ['present', 'array', 'min:0', 'max:30'],
+                    'items.*.prints.*.position' => ['required', Rule::in(['front', 'back', 'sleeve_left', 'sleeve_right'])],
+                    'items.*.prints.*.print_type_id' => ['required', 'integer', 'min:1'],
+                ]);
+
+                return response()->json($calculator->generateOrder($data['items']));
+            }
             $familyData = $request->validate(['family' => ['nullable', Rule::in(['hoodie', 'tshirt'])]]);
             $family = $familyData['family'] ?? 'hoodie';
             $c = $calculator->catalog($family);

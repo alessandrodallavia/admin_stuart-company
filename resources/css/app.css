@@ -583,3 +583,42 @@ input[type="file"] {
 .wa-workspace .catalog-close { width: 44px; height: 44px; min-width: 44px; font-size: 24px; }
 
 .wa-workspace button:focus-visible, .wa-workspace a:focus-visible, .wa-workspace summary:focus-visible { outline: 3px solid rgba(var(--color-bullstar), .3); outline-offset: 3px; }
+
+/* Preventivo WhatsApp: scala Tailwind dell’admin (spazi espressi in px). */
+.wa-quote-dialog .wa-quote-grid {
+    @apply gap-24;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.wa-quote-dialog .catalog-field > span:first-child {
+    @apply text-12 leading-normal;
+}
+.wa-quote-dialog .catalog-field input:not([type="checkbox"]),
+.wa-quote-dialog .catalog-field select,
+.wa-quote-dialog .catalog-field textarea {
+    @apply w-full min-w-0 rounded-lg px-12 py-10 text-13 font-normal;
+    min-height: 44px;
+    line-height: 20px;
+}
+.wa-quote-dialog .catalog-field select { @apply pr-36; }
+.wa-quote-dialog .catalog-button { @apply min-w-0 px-16 py-12 text-12 leading-normal; white-space: normal; }
+.wa-quote-dialog .wa-quote-quality-option {
+    @apply flex min-w-0 items-start gap-8 rounded-lg border border-gray-mid px-12 py-10 text-12 leading-normal;
+    min-height: 44px;
+}
+.wa-quote-quality-option > span { @apply min-w-0; overflow-wrap: anywhere; }
+.wa-quote-quality-option input[type="checkbox"] { @apply mt-2 h-16 w-16 shrink-0; }
+.wa-quote-quality-option:has(input:disabled) { @apply opacity-50; }
+.wa-quote-dialog .wa-quote-status:empty { display: none; }
+.wa-quote-dialog .wa-quote-status { @apply mt-0 mb-16 text-12; }
+@media (max-width: 900px) {
+    .wa-quote-dialog .wa-quote-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+    .wa-quote-dialog { width: calc(100vw - 24px); }
+    .wa-quote-dialog .catalog-dialog-header, .wa-quote-dialog .catalog-modal-body { @apply p-16; }
+    .wa-quote-dialog .catalog-dialog-header h2 { @apply text-18; }
+    .wa-quote-dialog .wa-quote-product { @apply p-12; }
+    .wa-quote-dialog .catalog-field input:not([type="checkbox"]),
+    .wa-quote-dialog .catalog-field select,
+    .wa-quote-dialog .catalog-field textarea { font-size: 16px; }
+}
