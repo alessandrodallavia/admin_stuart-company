@@ -88,7 +88,7 @@
                 quantity.min = c.minimum_quantity; quantity.max = c.maximum_quantity; quantity.value = item.quantity;
                 field(productFields, 'Quantità', quantity);
                 quantity.addEventListener('input', () => { item.quantity = quantity.value; invalidate(); });
-                const allowedPositions = Object.fromEntries(Object.keys(product?.positions || {}).map(side => [side, positions[side]]));
+                const allowedPositions = Object.fromEntries(Object.entries(positions).filter(([side]) => Object.keys(product?.positions?.[side] || {}).length));
                 const choicesFor = side => product?.positions?.[side] || {};
                 item.prints.forEach((print, printIndex) => {
                     const row = document.createElement('div'); row.className = 'grid min-w-0 grid-cols-1 gap-12 rounded-lg border border-gray-mid bg-gray-light p-12';
