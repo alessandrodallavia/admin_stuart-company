@@ -124,6 +124,26 @@ class HoodieQuoteCalculatorTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('items.0');
     }
 
+    public function test_comparison_applies_minimum_and_shipping_to_each_alternative(): void
+    {
+        $product = CrmProduct::where('code', 'hood-economic')->firstOrFail();
+        $conversation = $this->conversation();
+        $item = ['product_id' => $product->id, 'quantity' => 10, 'prints' => []];
+        $url = route('admin.conversations.hoodie-quote.preview', $conversation);
+        $response = $this->actingAs($this->owner(), 'admin')->postJson($url, ['items' => [$item, $item], 'comparison' => true])
+            ->assertOk()->assertJsonPath('comparison', true)->assertJsonCount(2, 'orders')
+            ->assertJsonPath('orders.0.subtotal', 12295)->assertJsonPath('orders.0.shipping', 990)->assertJsonPath('orders.0.total', 15990)
+            ->assertJsonPath('orders.1.subtotal', 12295)->assertJsonPath('orders.1.shipping', 990)->assertJsonPath('orders.1.total', 15990);
+        $message = $response->json('message');
+        $this->assertSame(2, substr_count($message, 'Totale alternativa, IVA e spedizione incluse: EUR 159,90'));
+        $this->assertStringNotContainsString('Totale ordine', $message);
+        $this->assertStringContainsString('Alternativa 2', $message);
+        $this->postJson($url, ['items' => [$item, $item]])->assertOk()->assertJsonPath('comparison', false)
+            ->assertJsonCount(1, 'orders')->assertJsonPath('orders.0.subtotal', 20000)->assertJsonPath('orders.0.shipping', 990)
+            ->assertJsonPath('orders.0.total', 25390);
+        $this->assertSame(0, WhatsappMessage::count());
+    }
+
     private function tshirts(): void
     {
         foreach (['economic' => 6, 'basic' => 8, 'premium' => 10] as $quality => $price) {

@@ -6,10 +6,11 @@
             <p data-quote-status role="status" aria-live="polite" class="wa-quote-status"></p>
             <div class="wa-quote-grid">
                 <section class="wa-quote-controls" aria-label="Configurazione del preventivo">
+                    <label class="wa-quote-quality-option"><input type="checkbox" data-quote-comparison><span><strong>Confronto</strong><span class="catalog-help">Ogni prodotto è un’alternativa con il proprio totale, minimo d’ordine e spedizione. Nessun totale generale.</span></span></label>
                     <div data-quote-items class="grid gap-24 min-w-0"></div>
                     <button type="button" data-quote-add class="catalog-button catalog-button-secondary">+ Aggiungi prodotto</button>
                     <button type="button" data-quote-generate class="catalog-button catalog-button-primary">Genera messaggio completo</button>
-                    <p class="catalog-help">Ogni stampa viene conteggiata separatamente. Spedizione e minimo d’ordine si calcolano sul totale.</p>
+                    <p data-quote-mode-help class="catalog-help">Ogni stampa viene conteggiata separatamente. Spedizione e minimo d’ordine si calcolano sul totale.</p>
                 </section>
                 <section class="wa-quote-output" aria-label="Anteprima del messaggio">
                     <div data-quote-empty class="wa-quote-empty"><strong>Il preventivo comparirà qui</strong><p>Scegli le opzioni e premi “Genera messaggio”.</p></div>
@@ -45,6 +46,12 @@
         find('empty').hidden = false;
         status.textContent = '';
     };
+    find('comparison').addEventListener('change', () => {
+        invalidate();
+        find('mode-help').textContent = find('comparison').checked
+            ? 'Confronto attivo: totale, minimo d’ordine e spedizione sono calcolati separatamente per ogni prodotto.'
+            : 'Ogni stampa viene conteggiata separatamente. Spedizione e minimo d’ordine si calcolano sul totale.';
+    });
     const errorText = data => Object.values(data.errors || {}).flat().join(' ') || data.message || 'Impossibile preparare il preventivo.';
     const positions = {front: 'Fronte', back: 'Retro', sleeve_left: 'Manica sinistra', sleeve_right: 'Manica destra'};
     const button = (text, action) => {
@@ -166,7 +173,7 @@
         try {
             const response = await fetch(panel.dataset.url, {
                 method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': @json(csrf_token())},
-                body: JSON.stringify({items: items.map(item => ({product_id: item.product_id, quantity: item.quantity, prints: item.prints, model_label: item.model_label, quality_label: item.quality_label}))}),
+                body: JSON.stringify({comparison: find('comparison').checked, items: items.map(item => ({product_id: item.product_id, quantity: item.quantity, prints: item.prints, model_label: item.model_label, quality_label: item.quality_label}))}),
             });
             const data = await response.json();
             if (revision !== currentRevision) return;

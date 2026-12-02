@@ -44,6 +44,7 @@ class HoodieQuoteController extends Controller
         try {
             if ($request->has('items')) {
                 $data = $request->validate([
+                    'comparison' => ['sometimes', 'boolean'],
                     'items' => ['required', 'array', 'min:1', 'max:20'],
                     'items.*.product_id' => ['sometimes', 'required', 'integer', 'min:1'],
                     'items.*.family' => ['required_without:items.*.product_id', Rule::in(['hoodie', 'tshirt'])],
@@ -58,7 +59,7 @@ class HoodieQuoteController extends Controller
                     'items.*.prints.*.print_type_id' => ['required', 'integer', 'min:1'],
                 ]);
 
-                return response()->json($calculator->generateOrder($data['items']));
+                return response()->json($calculator->generateOrder($data['items'], (bool) ($data['comparison'] ?? false)));
             }
             $familyData = $request->validate(['family' => ['nullable', Rule::in(['hoodie', 'tshirt'])]]);
             $family = $familyData['family'] ?? 'hoodie';

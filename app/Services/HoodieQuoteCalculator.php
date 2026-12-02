@@ -79,7 +79,7 @@ class HoodieQuoteCalculator
         return $defaults;
     }
 
-    public function generateOrder(array $items): array
+    public function generateOrder(array $items, bool $comparison = false): array
     {
         $money = static fn (int $cents): string => 'EUR '.number_format($cents / 100, 2, ',', '.');
         $options = [];
@@ -130,17 +130,23 @@ class HoodieQuoteCalculator
             }
             $scenarios = $next;
         }
-        $lines = ['Perfetto, grazie!', '', 'Ecco il preventivo completo per il suo progetto:', ''];
+        if ($comparison) {
+            $scenarios = [];
+            foreach ($options as $rows) {
+                foreach ($rows as $row) $scenarios[] = [$row];
+            }
+        }
+        $lines = ['Perfetto, grazie!', '', $comparison ? 'Ecco il confronto tra le alternative per il suo progetto (ogni prodotto è una proposta separata):' : 'Ecco il preventivo completo per il suo progetto:', ''];
         $orders = [];
         foreach ($scenarios as $index => $rows) {
-            if (count($scenarios) > 1) $lines[] = 'SOLUZIONE '.($index + 1);
+            if ($comparison || count($scenarios) > 1) $lines[] = ($comparison ? 'Alternativa ' : 'SOLUZIONE ').($index + 1);
             $calculated = array_sum(array_column($rows, 'calculated_subtotal'));
             $minimum = max(array_column($rows, 'minimum_order_amount'));
             $subtotal = max($calculated, $minimum);
             $vat = (int) round($subtotal * $c['vat_rate'] / 100);
             $shipping = $subtotal + $vat < (int) round($c['free_shipping_threshold_inc_vat'] * 100) ? (int) round($c['shipping_cost'] * 100) : 0;
             foreach ($rows as $rowIndex => $row) {
-                $lines[] = ($rowIndex + 1).'. '.$row['product'];
+                $lines[] = ($comparison ? '' : ($rowIndex + 1).'. ').$row['product'];
                 $lines[] = 'Modello: '.$row['model_label'];
                 $lines[] = 'Qualità: '.$row['label'];
                 $lines[] = 'Quantità: '.$row['quantity'].' pezzi';
@@ -159,16 +165,17 @@ class HoodieQuoteCalculator
             $lines[] = 'Imponibile ordine: '.$money($subtotal);
             $lines[] = 'IVA '.$c['vat_rate'].'%: '.$money($vat);
             $lines[] = 'Spedizione: '.($shipping ? $money($shipping).' IVA inclusa' : 'gratuita');
-            $lines[] = 'Totale ordine, IVA e spedizione incluse: '.$money($subtotal + $vat + $shipping);
+            $lines[] = ($comparison ? 'Totale alternativa, IVA e spedizione incluse: ' : 'Totale ordine, IVA e spedizione incluse: ').$money($subtotal + $vat + $shipping);
+            if ($comparison) $lines[] = 'Tempi: spedizione entro '.$rows[0]['shipping_days'].' giorni lavorativi dalla conferma dell’ordine e della grafica; consegna in '.$c['courier_delivery'].' lavorative dalla spedizione.';
             $lines[] = '';
             $orders[] = ['items' => $rows, 'calculated_subtotal' => $calculated, 'subtotal' => $subtotal, 'vat' => $vat, 'shipping' => $shipping, 'total' => $subtotal + $vat + $shipping];
         }
         $days = max(array_map(fn ($rows) => max(array_column($rows, 'shipping_days')), $options));
-        $lines[] = "Tempi: spedizione entro {$days} giorni lavorativi dalla conferma dell'ordine e della grafica, con consegna normalmente in {$c['courier_delivery']} lavorative dalla spedizione.";
+        if (! $comparison) $lines[] = "Tempi: spedizione entro {$days} giorni lavorativi dalla conferma dell'ordine e della grafica, con consegna normalmente in {$c['courier_delivery']} lavorative dalla spedizione.";
         $lines[] = '';
         $lines[] = 'Se il preventivo è in linea con le sue aspettative, preparerò gratuitamente i mockup e le schede prodotto, così potrà valutare caratteristiche, colori e taglie senza impegno.';
 
-        return ['message' => implode("\n", $lines), 'orders' => $orders];
+        return ['message' => implode("\n", $lines), 'orders' => $orders, 'comparison' => $comparison];
     }
 
     public function generate(array $selection): array
