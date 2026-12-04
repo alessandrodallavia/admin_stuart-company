@@ -1,0 +1,16 @@
+; Configurazione locale. Sul server sostituire i percorsi di PHP e del progetto.
+; Installare una sola istanza dello scheduler dell'admin.
+; Se schedule:run è già avviato da cron, disabilitare quel cron prima di attivare questo programma.
+[program:laravel-scheduler-stuart-company-admin]
+command=/usr/local/bin/php /Users/alessandrodallavia/projects/stuart-company/admin/artisan schedule:work
+directory=/Users/alessandrodallavia/projects/stuart-company/admin
+autostart=true
+autorestart=true
+startsecs=5
+stopasgroup=true
+killasgroup=true
+stopwaitsecs=1200
+redirect_stderr=true
+stdout_logfile=/Users/alessandrodallavia/projects/stuart-company/admin/storage/logs/scheduler.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=3

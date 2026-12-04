@@ -93,6 +93,7 @@ Route::name('admin.')->group(function () {
             Route::patch('/leads/{lead}/orders/{sheet}/checkout/{checkout}/revoke', [AdminLeadSalesSheetController::class, 'revokeCheckout'])->name('leads.orders.checkout.revoke');
             Route::delete('/leads/{lead}/orders/{sheet}', [AdminLeadSalesSheetController::class, 'destroyOrder'])->name('leads.orders.destroy');
             Route::patch('/leads/{lead}', [AdminLeadController::class, 'update'])->name('leads.update');
+            Route::post('/leads/{lead}/purchase-conversion/retry', [\App\Http\Controllers\Admin\LeadPurchaseConversionController::class, 'retry'])->name('leads.purchase-conversion.retry');
             Route::post('/leads/{lead}/quote-pdfs', [AdminLeadController::class, 'storeQuotePdfs'])->name('leads.quote-pdfs.store');
             Route::delete('/leads/{lead}/quote-pdfs/{quotePdf}', [AdminLeadController::class, 'destroyQuotePdf'])->name('leads.quote-pdfs.destroy');
             Route::post('/leads/{lead}/quote-pdfs/{quotePdf}/whatsapp', [AdminLeadController::class, 'sendQuotePdfWhatsapp'])->name('leads.quote-pdfs.whatsapp');

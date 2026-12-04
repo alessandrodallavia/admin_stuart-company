@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Lead;
+use App\Models\LeadPurchaseConversion;
 use Illuminate\Support\Facades\Log;
 
 class LeadConversionTrackingService
@@ -53,16 +54,30 @@ class LeadConversionTrackingService
 
     public function trackPurchase(Lead $lead): void
     {
+        // Analytics must never affect a payment response, even if capture fails.
+        try {
+            app(LeadPurchaseConversionService::class)->captureLegacy($lead);
+        } catch (\Throwable $exception) {
+            Log::warning('Registrazione conversione differita fallita', ['lead_id' => $lead->id, 'error' => $exception->getMessage()]);
+        }
+    }
+
+    public function sendPurchaseConversion(Lead $lead, LeadPurchaseConversion $conversion): void
+    {
         if ($lead->is_training) {
             return;
         }
 
-        $this->trackGa4($lead, 'purchase', fn () => $this->ga4->sendPurchase($lead));
+        if (! $lead->ga4_purchase_sent_at && $conversion->occurred_at->lt(now()->subHours(72))) {
+            $lead->forceFill(['ga4_purchase_sent_status' => 'expired', 'ga4_purchase_sent_error' => 'Data originale oltre la finestra GA4 di 72 ore.'])->save();
+        } else {
+            $this->trackGa4($lead, 'purchase', fn () => $this->ga4->sendPurchase($lead, (float) $conversion->value, $conversion->occurred_at));
+        }
         $lead = $lead->fresh();
         if (! $lead->meta_purchase_sent_at) {
-            $this->meta->trackPurchase($lead);
+            $this->meta->trackPurchase($lead, (float) $conversion->value, $conversion->occurred_at);
         }
-        $this->trackGoogleAds($lead->fresh(), 'purchase', fn () => $this->googleAds->uploadPurchase($lead));
+        $this->trackGoogleAds($lead->fresh(), 'purchase', fn () => $this->googleAds->uploadPurchase($lead, $conversion->occurred_at, (float) $conversion->value));
     }
 
     private function trackGa4(Lead $lead, string $event, callable $send): void

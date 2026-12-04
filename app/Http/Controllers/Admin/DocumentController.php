@@ -331,7 +331,7 @@ class DocumentController extends Controller
         $notification = null;
 
         if ($checkout && ! $wasPaid && $document->payment_status === 'paid') {
-            $checkout->forceFill(['status' => 'paid'])->save();
+            $checkout->forceFill(['status' => 'paid', 'paid_at' => $checkout->paid_at ?? ($data['paid_at'] ?? now())])->save();
             $orderStatus = $checkout->payment_type === 'balance' ? 'ready' : 'in_production';
             LeadOrderCheckout::query()
                 ->where('lead_sales_sheet_id', $checkout->lead_sales_sheet_id)

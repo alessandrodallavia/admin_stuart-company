@@ -41,9 +41,9 @@ class GoogleAdsConversionService
         return $this->uploadLeadConversion($lead, 'payment_link_sent', $conversionTime, (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0));
     }
 
-    public function uploadPurchase(Lead $lead, ?CarbonInterface $conversionTime = null): array
+    public function uploadPurchase(Lead $lead, ?CarbonInterface $conversionTime = null, ?float $value = null): array
     {
-        return $this->uploadLeadConversion($lead, 'purchase', $conversionTime, (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0));
+        return $this->uploadLeadConversion($lead, 'purchase', $conversionTime, $value ?? (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0));
     }
 
     private function uploadLeadConversion(Lead $lead, string $event, ?CarbonInterface $conversionTime, float $value): array
@@ -83,7 +83,8 @@ class GoogleAdsConversionService
         $response = $this->client()
             ->getConversionUploadServiceClient()
             ->uploadClickConversions(
-                UploadClickConversionsRequest::build($customerId, [$conversion], true)
+                UploadClickConversionsRequest::build($customerId, [$conversion], true),
+                ['timeoutMillis' => 15000, 'retrySettings' => ['retriesEnabled' => false]]
             );
 
         $partialFailure = $response->getPartialFailureError();
@@ -105,15 +106,15 @@ class GoogleAdsConversionService
         ];
     }
 
-    private function client()
+    protected function client()
     {
-        $oauth2 = (new OAuth2TokenBuilder())
+        $oauth2 = (new OAuth2TokenBuilder)
             ->withClientId(config('services.google_ads.client_id'))
             ->withClientSecret(config('services.google_ads.client_secret'))
             ->withRefreshToken(config('services.google_ads.refresh_token'))
             ->build();
 
-        $builder = (new GoogleAdsClientBuilder())
+        $builder = (new GoogleAdsClientBuilder)
             ->withDeveloperToken(config('services.google_ads.developer_token'))
             ->withOAuth2Credential($oauth2);
 

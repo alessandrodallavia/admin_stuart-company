@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Lead;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -27,12 +28,12 @@ class Ga4MeasurementService
         ]);
     }
 
-    public function sendPurchase(Lead $lead): void
+    public function sendPurchase(Lead $lead, ?float $value = null, ?CarbonInterface $eventTime = null): void
     {
-        $value = (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0);
+        $value ??= (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0);
 
         $this->sendLeadEvent($lead, 'purchase', [
-            'transaction_id' => (string) ($lead->quote_number ?: "lead-{$lead->id}"),
+            'transaction_id' => 'purchase-'.($lead->uuid ?: $lead->id),
             'value' => $value,
             'payment_amount' => $value,
             'quote_amount' => (float) ($lead->quote_amount ?: 0),
@@ -44,10 +45,10 @@ class Ga4MeasurementService
                     'quantity' => 1,
                 ],
             ],
-        ]);
+        ], $eventTime);
     }
 
-    private function sendLeadEvent(Lead $lead, string $eventName, array $extraParams = []): void
+    private function sendLeadEvent(Lead $lead, string $eventName, array $extraParams = [], ?CarbonInterface $eventTime = null): void
     {
         $measurementId = (string) config('services.ga4.measurement_id');
         $apiSecret = (string) config('services.ga4.api_secret');
@@ -87,7 +88,7 @@ class Ga4MeasurementService
 
         $payload = [
             'client_id' => $clientId,
-            'timestamp_micros' => now()->getTimestampMs() * 1000,
+            'timestamp_micros' => ($eventTime ?? now())->getTimestampMs() * 1000,
             'events' => [
                 [
                     'name' => $eventName,

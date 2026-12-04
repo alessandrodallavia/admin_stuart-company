@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Lead;
+use App\Models\LeadPurchaseConversion;
 use App\Services\Ga4MeasurementService;
 use App\Services\GoogleAdsConversionService;
 use App\Services\LeadConversionTrackingService;
@@ -57,7 +58,9 @@ class LeadConversionTrackingServiceTest extends TestCase
             $mock->shouldNotReceive('uploadPurchase');
         });
 
-        app(LeadConversionTrackingService::class)->trackPurchase($lead);
+        app(LeadConversionTrackingService::class)->sendPurchaseConversion($lead, LeadPurchaseConversion::create([
+            'lead_id' => $lead->id, 'value' => 1000, 'occurred_at' => now(),
+        ]));
 
         $this->assertNull($lead->fresh()->google_ads_purchase_at);
     }

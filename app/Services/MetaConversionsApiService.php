@@ -41,12 +41,12 @@ class MetaConversionsApiService
         ]);
     }
 
-    public function trackPurchase(Lead $lead): bool
+    public function trackPurchase(Lead $lead, ?float $value = null, ?CarbonInterface $eventTime = null): bool
     {
-        $value = (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0);
+        $value ??= (float) ($lead->payment_amount ?: $lead->quote_amount ?: 0);
         $itemId = (string) ($lead->quote_number ?: "lead-{$lead->id}");
 
-        return $this->track($lead, 'Purchase', 'purchase', now(), [
+        return $this->track($lead, 'Purchase', 'purchase', $eventTime ?? now(), [
             'currency' => 'EUR',
             'value' => $value,
             'content_ids' => [$itemId],

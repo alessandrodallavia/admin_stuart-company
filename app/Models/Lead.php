@@ -230,6 +230,11 @@ class Lead extends Model
         return $this->belongsTo(AdminUser::class, 'created_by_admin_user_id');
     }
 
+    public function purchaseConversion(): HasOne
+    {
+        return $this->hasOne(LeadPurchaseConversion::class);
+    }
+
     public function salesSheet(): HasOne
     {
         return $this->hasOne(LeadSalesSheet::class)->latestOfMany();

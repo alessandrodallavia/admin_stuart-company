@@ -355,6 +355,7 @@
                                         {{ $statusLabel }}
                                     </span>
                                 </div>
+                                @include('admin.leads.partials.purchase-conversion', ['trackingLead' => $selectedLead])
                                 @php
                                     $storedLossReason = $selectedLead->loss_reason;
                                     $selectedLossReason = array_key_exists((string) $storedLossReason, $lossReasons) ? $storedLossReason : ($storedLossReason ? 'other' : '');

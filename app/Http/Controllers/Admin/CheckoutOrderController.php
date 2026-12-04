@@ -343,7 +343,7 @@ class CheckoutOrderController extends Controller
                 );
             }
 
-            $checkout->forceFill(['status' => 'paid'])->save();
+            $checkout->forceFill(['status' => 'paid', 'paid_at' => $checkout->paid_at ?? now()])->save();
 
             LeadOrderCheckout::query()
                 ->where('lead_sales_sheet_id', $checkout->lead_sales_sheet_id)

@@ -20,3 +20,5 @@ Schedule::command('email:send-ecommerce-confirmations')->everyMinute()->withoutO
 
 Schedule::command('email:send-ecommerce-updates')->everyMinute()->withoutOverlapping();
 Schedule::command('orders:sync-ecommerce-payments')->everyMinute()->withoutOverlapping();
+
+Schedule::command('crm:sync-purchase-conversions')->everyMinute()->withoutOverlapping(20);

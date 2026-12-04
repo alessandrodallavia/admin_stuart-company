@@ -28,6 +28,7 @@
             </div>
         </div>
     @endif
+    @include('admin.leads.partials.purchase-conversion', ['trackingLead' => $checkout->lead, 'trackingSheetId' => $checkout->lead_sales_sheet_id])
     <header class="catalog-page-header">
         <div>
             <a href="{{ route('admin.checkout-orders.index') }}" class="catalog-eyebrow inline-block transition hover:text-bullstar">← Ordini checkout</a>
