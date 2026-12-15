@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CrmProduct extends Model
 {
-    protected $fillable = ['code', 'name', 'slug', 'unit_cost', 'is_active', 'crm_brand_id', 'crm_product_category_id', 'is_visible_on_site', 'supplier_product_url', 'datasheet_path', 'datasheet_filename', 'catalog_model', 'catalog_gender', 'catalog_fit', 'catalog_range', 'catalog_composition', 'catalog_dye', 'catalog_weight_gsm', 'catalog_usage'];
+    protected $fillable = ['code', 'name', 'slug', 'unit_cost', 'is_active', 'crm_brand_id', 'crm_product_category_id', 'is_visible_on_site', 'supplier_product_url', 'datasheet_path', 'datasheet_filename', 'catalog_model', 'catalog_gender', 'catalog_fit', 'catalog_range', 'catalog_composition', 'catalog_dye', 'catalog_weight_gsm', 'catalog_usage', 'catalog_size_chart', 'catalog_description', 'catalog_cover_path'];
 
-    protected $casts = ['catalog_usage' => 'array', 'catalog_weight_gsm' => 'integer', 'unit_cost' => 'decimal:4', 'is_active' => 'boolean', 'is_visible_on_site' => 'boolean'];
+    protected $casts = ['catalog_size_chart' => 'array', 'catalog_usage' => 'array', 'catalog_weight_gsm' => 'integer', 'unit_cost' => 'decimal:4', 'is_active' => 'boolean', 'is_visible_on_site' => 'boolean'];
 
     protected static function booted(): void
     {

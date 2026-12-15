@@ -392,6 +392,30 @@ input[type="file"] {
 .catalog-selected-size { display: inline-flex; align-items: center; gap: 6px; padding: 4px 5px 4px 10px; border: 1px solid #dbe4f0; border-radius: 6px; background: #fff; color: #3c526d; font-size: 12px; }
 .catalog-selected-size button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: 4px; color: #8c9aad; font-size: 17px; }
 .catalog-selected-size button:hover { background: #fef2f2; color: #b91c1c; }
+/* Product measurements: separate definitions from values for each size. */
+.catalog-chart-step { margin-top: 20px; padding: 22px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.catalog-chart-step + .catalog-chart-step { margin-top: 24px; }
+.catalog-chart-step-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.catalog-chart-step-number { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: 12px; font-weight: 700; }
+.catalog-chart-step-heading h4 { margin: 0; color: #263549; font-size: 14px; font-weight: 600; }
+.catalog-chart-step-heading p { margin: 6px 0 0; color: #64748b; font-size: 12px; line-height: 1.65; }
+.catalog-chart-list { display: grid; gap: 14px; }
+.catalog-chart-measure { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.catalog-chart-size { padding: 18px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.catalog-chart-size-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #edf0f5; }
+.catalog-chart-size-heading h5 { margin: 0; color: #334155; font-size: 13px; font-weight: 600; }
+.catalog-chart-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px; }
+.catalog-chart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 18px; }
+.catalog-chart-actions .catalog-help { margin: 0; }
+.catalog-chart-empty { margin-bottom: 16px; padding: 14px 16px; border: 1px dashed #cbd5e1; border-radius: 8px; color: #64748b; background: #fff; font-size: 12px; line-height: 1.65; }
+.catalog-chart-remove { color: #b91c1c; }
+@media (max-width: 640px) {
+    .catalog-chart-step { padding: 16px; }
+    .catalog-chart-values, .catalog-chart-measure { grid-template-columns: 1fr; }
+    .catalog-chart-measure .catalog-chart-remove { justify-self: start; }
+    .catalog-chart-actions { align-items: flex-start; flex-direction: column; }
+    .catalog-chart-actions > .catalog-button { width: 100%; }
+}
 .catalog-button:disabled { opacity: .5; cursor: not-allowed; }
 .catalog-mini-swatches { display: flex; gap: 4px; margin-top: 5px; }
 .catalog-mini-swatches i { display: block; width: 12px; height: 12px; border: 1px solid rgb(15 23 42 / .16); border-radius: 50%; }

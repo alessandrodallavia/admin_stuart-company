@@ -35,6 +35,11 @@
         <label class="catalog-field catalog-span-full"><span>Utilizzi</span><textarea name="catalog_usage_text" rows="2" maxlength="2000">{{ $restore ? old('catalog_usage_text') : implode(', ', $catalogProduct?->catalog_usage ?? []) }}</textarea><small>Separa gli utilizzi con una virgola, ad esempio Azienda, Eventi, Sport.</small></label>
     </div>
 </section>
+<section class="catalog-form-section">
+    <div class="catalog-form-section-title"><h3>Descrizione prodotto</h3><p>Testo mostrato nella pagina prodotto e nella scheda PDF. Le descrizioni già disponibili dai fornitori sono state copiate qui e puoi modificarle liberamente.</p></div>
+    <label class="catalog-field"><span>Descrizione</span><textarea name="catalog_description" rows="6" maxlength="10000" placeholder="Descrivi il prodotto, i materiali e i dettagli principali.">{{ $restore ? old('catalog_description') : $catalogProduct?->catalog_description }}</textarea><small>La scheda originale del fornitore resta conservata separatamente. Lascia vuoto per non mostrare una descrizione.</small></label>
+</section>
+@include('admin.crm-catalog.cover')
 @include('admin.crm-catalog.supplier-details')
 <section class="catalog-form-section">
     <div class="catalog-form-section-title"><h3>Documenti e riferimenti</h3><p>Conserva la scheda tecnica e il collegamento al prodotto del fornitore.</p></div>
@@ -46,4 +51,5 @@
     </div>
 </section>
 @include('admin.crm-catalog.variants-editor')
+@include('admin.crm-catalog.size-chart')
 <section class="catalog-form-section"><label class="catalog-check catalog-visibility"><input type="hidden" name="is_visible_on_site" value="0"><input type="checkbox" name="is_visible_on_site" value="1" @checked($restore ? old('is_visible_on_site') : $catalogProduct?->is_visible_on_site)><span><strong>Abilita visibilità sul sito</strong><small>Per mostrare questo prodotto nel calcolatore e nel configuratore, abilita anche la relativa associazione in “Prodotti per calcolatore”. Se nascosto sul sito, un prodotto attivo resta utilizzabile negli ordini e nei preventivi WhatsApp dell’admin.</small></span></label></section>

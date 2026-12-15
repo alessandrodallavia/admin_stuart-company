@@ -21,6 +21,8 @@ class CrmProductCatalogService
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('crm_products', 'slug')->ignore($product)],
             'unit_cost' => ['required', 'numeric', 'min:0'],
+            'catalog_cover_path' => ['nullable', 'string', 'max:1024'],
+            'catalog_description' => ['nullable', 'string', 'max:10000'],
             'catalog_model' => ['nullable', 'string', 'max:255'],
             'catalog_gender' => ['nullable', 'string', 'max:255'],
             'catalog_fit' => ['nullable', 'string', 'max:255'],
@@ -28,6 +30,17 @@ class CrmProductCatalogService
             'catalog_composition' => ['nullable', 'string', 'max:255'],
             'catalog_dye' => ['nullable', 'string', 'max:255'],
             'catalog_weight_gsm' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'size_chart_present' => ['sometimes', 'boolean'],
+            'catalog_size_chart' => ['sometimes', 'array', 'max:100'],
+            'catalog_size_chart.*' => ['array:size,width,length,sleeve,values'],
+            'size_chart_columns' => ['sometimes', 'array', 'max:8'],
+            'size_chart_columns.*' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+            'catalog_size_chart.*.values' => ['sometimes', 'array', 'max:8'],
+            'catalog_size_chart.*.values.*' => ['nullable', 'string', 'max:30', 'regex:/^\d+(?:[.,]\d+)?(?:\s*-\s*\d+(?:[.,]\d+)?)?$/'],
+            'catalog_size_chart.*.size' => ['required', 'string', 'max:50', 'distinct:ignore_case'],
+            'catalog_size_chart.*.width' => ['nullable', 'numeric', 'gt:0', 'max:300'],
+            'catalog_size_chart.*.length' => ['nullable', 'numeric', 'gt:0', 'max:300'],
+            'catalog_size_chart.*.sleeve' => ['nullable', 'numeric', 'gt:0', 'max:300'],
             'catalog_usage_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'crm_product_category_id' => ['nullable', 'integer', 'exists:crm_product_categories,id'],
             'crm_brand_id' => ['nullable', 'integer', 'exists:crm_brands,id'],
@@ -51,7 +64,7 @@ class CrmProductCatalogService
             'datasheet' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'remove_datasheet' => ['sometimes', 'boolean'],
         ]);
-        foreach (['model', 'gender', 'fit', 'range', 'composition', 'dye'] as $attribute) {
+        foreach (['description', 'model', 'gender', 'fit', 'range', 'composition', 'dye'] as $attribute) {
             $key = 'catalog_'.$attribute;
             if (array_key_exists($key, $data)) {
                 $data[$key] = filled(trim($data[$key] ?? '')) ? trim($data[$key]) : null;
@@ -63,6 +76,28 @@ class CrmProductCatalogService
                 throw ValidationException::withMessages(['catalog_usage_text' => 'Inserisci fino a 20 utilizzi, ciascuno entro 100 caratteri.']);
             }
             $data['catalog_usage'] = $usage;
+        }
+        if ($request->boolean('size_chart_present') || array_key_exists('catalog_size_chart', $data)) {
+            $data['catalog_size_chart'] = array_values($data['catalog_size_chart'] ?? []);
+            foreach ($data['catalog_size_chart'] as $index => &$row) {
+                $row['size'] = trim($row['size']);
+                if ($row['size'] === '' || !collect(isset($row['values']) ? $row['values'] : collect($row)->except('size')->all())->contains(fn ($value) => $value !== null && $value !== '')) {
+                    throw ValidationException::withMessages(['catalog_size_chart.'.$index.'.size' => 'Indica la taglia e almeno una misura in centimetri.']);
+                }
+            }
+            unset($row);
+            if (array_key_exists('size_chart_columns', $data) || $request->boolean('size_chart_present')) {
+                $columns = array_map('trim', $data['size_chart_columns'] ?? []);
+                if (count(array_unique(array_map('mb_strtolower', $columns))) !== count($columns) || in_array('', $columns, true)) {
+                    throw ValidationException::withMessages(['size_chart_columns' => 'Ogni misura deve avere un nome diverso e non vuoto.']);
+                }
+                foreach ($data['catalog_size_chart'] as $index => $row) {
+                    if (count($row['values'] ?? []) > count($columns) || !$columns) {
+                        throw ValidationException::withMessages(['catalog_size_chart.'.$index.'.values' => 'Definisci le misure del prodotto prima di compilare i valori.']);
+                    }
+                }
+                $data['catalog_size_chart'] = $columns ? ['columns' => array_values($columns), 'rows' => $data['catalog_size_chart']] : [];
+            }
         }
         if (empty($data['slug'])) {
             unset($data['slug']);
@@ -84,6 +119,20 @@ class CrmProductCatalogService
         $sizes = array_key_exists('sizes', $data) || $request->boolean('variants_present')
             ? $this->structuredSizes($data['sizes'] ?? [])
             : (array_key_exists('sizes_text', $data) ? $this->sizes($data['sizes_text'] ?? '') : null);
+        $chart = $data['catalog_size_chart'] ?? $product->catalog_size_chart ?? [];
+        $availableSizeNames = $sizes !== null ? array_column($sizes, 'name') : ($product->exists ? $product->sizes()->pluck('name')->all() : []);
+        foreach (($chart['rows'] ?? $chart) as $index => $row) {
+            if (!in_array($row['size'], $availableSizeNames, true)) {
+                throw ValidationException::withMessages(['catalog_size_chart.'.$index.'.size' => 'Seleziona una delle taglie disponibili del prodotto oppure rimuovi la relativa riga di misure.']);
+            }
+        }
+        if (array_key_exists('catalog_cover_path', $data)) {
+            $data['catalog_cover_path'] = filled($data['catalog_cover_path']) ? $data['catalog_cover_path'] : null;
+            $paths = $product->exists ? $product->colors()->get()->flatMap(fn ($color) => array_map(fn ($side) => $color->{'mockup_'.$side.'_path'}, ['front', 'back']))->filter()->all() : [];
+            if ($data['catalog_cover_path'] !== null && !in_array($data['catalog_cover_path'], $paths, true)) {
+                throw ValidationException::withMessages(['catalog_cover_path' => 'Scegli una foto fronte o retro già associata a questo prodotto.']);
+            }
+        }
         $oldFile = $product->datasheet_path;
         $newFile = null;
 
@@ -94,7 +143,7 @@ class CrmProductCatalogService
                 if (array_diff($selectedSuppliers, $allowed)) {
                     throw ValidationException::withMessages(['supplier_ids' => 'Seleziona un brand e fornitori associati a quel brand.']);
                 }
-                $product->fill(collect($data)->only(['code', 'name', 'slug', 'unit_cost', 'crm_brand_id', 'crm_product_category_id', 'is_visible_on_site', 'supplier_product_url', 'catalog_model', 'catalog_gender', 'catalog_fit', 'catalog_range', 'catalog_composition', 'catalog_dye', 'catalog_weight_gsm', 'catalog_usage'])->all());
+                $product->fill(collect($data)->only(['code', 'name', 'slug', 'unit_cost', 'crm_brand_id', 'crm_product_category_id', 'is_visible_on_site', 'supplier_product_url', 'catalog_model', 'catalog_gender', 'catalog_fit', 'catalog_range', 'catalog_composition', 'catalog_dye', 'catalog_weight_gsm', 'catalog_usage', 'catalog_size_chart', 'catalog_description', 'catalog_cover_path'])->all());
                 if ($request->boolean('remove_datasheet')) {
                     $product->datasheet_path = null;
                     $product->datasheet_filename = null;
