@@ -27,12 +27,25 @@
 <section class="catalog-form-section">
     <div class="catalog-form-section-title"><h3>Attributi per il catalogo ecommerce</h3><p>Questi dati alimentano i filtri del sito. Lascia vuoti gli attributi non applicabili.</p></div>
     <div class="catalog-form-grid">
-        @foreach(['model' => 'Modello', 'gender' => 'Per chi', 'fit' => 'Vestibilità', 'range' => 'Fascia prodotto', 'composition' => 'Composizione', 'dye' => 'Tintura e finitura'] as $attribute => $label)
+        @foreach(['model' => 'Modello', 'gender' => 'Per chi', 'fit' => 'Vestibilità', 'range' => 'Fascia prodotto'] as $attribute => $label)
+            @php
+                $attributeKey = 'catalog_'.$attribute;
+                $currentAttribute = $restore ? old($attributeKey) : $catalogProduct?->{$attributeKey};
+                $attributeOptions = $attribute === 'model' ? $productCategories->pluck('name')->unique()->values()->all() : $attributeChoices[$attribute];
+            @endphp
+            <label class="catalog-field"><span>{{ $label }}</span><select name="{{ $attributeKey }}"><option value="">Non specificato</option>@if(filled($currentAttribute) && !in_array($currentAttribute, $attributeOptions, true))<option value="{{ $currentAttribute }}" selected>{{ $currentAttribute }} (valore attuale)</option>@endif @foreach($attributeOptions as $attributeOption)<option value="{{ $attributeOption }}" @selected($currentAttribute === $attributeOption)>{{ $attributeOption }}</option>@endforeach</select></label>
+        @endforeach
+        @foreach(['composition' => 'Composizione', 'dye' => 'Tintura e finitura'] as $attribute => $label)
             @php $attributeKey = 'catalog_'.$attribute; @endphp
             <label class="catalog-field"><span>{{ $label }}</span><input name="{{ $attributeKey }}" value="{{ $restore ? old($attributeKey) : $catalogProduct?->{$attributeKey} }}" maxlength="255"></label>
         @endforeach
         <label class="catalog-field"><span>Grammatura (g/m²)</span><input name="catalog_weight_gsm" type="number" min="1" max="10000" value="{{ $restore ? old('catalog_weight_gsm') : $catalogProduct?->catalog_weight_gsm }}"><small>Se non compilata, il sito usa la grammatura della scheda fornitore.</small></label>
-        <label class="catalog-field catalog-span-full"><span>Utilizzi</span><textarea name="catalog_usage_text" rows="2" maxlength="2000">{{ $restore ? old('catalog_usage_text') : implode(', ', $catalogProduct?->catalog_usage ?? []) }}</textarea><small>Separa gli utilizzi con una virgola, ad esempio Azienda, Eventi, Sport.</small></label>
+        @php
+            $usageValues = $restore ? old('catalog_usage', []) : ($catalogProduct?->catalog_usage ?? []);
+            $usageOptions = array_values(array_unique([...$attributeChoices['usage'], ...$usageValues]));
+        @endphp
+        <input type="hidden" name="catalog_usage_present" value="1">
+        <fieldset class="catalog-field catalog-span-full" x-data="{ selected: @js($usageValues) }"><legend>Utilizzi</legend><details class="catalog-usage-dropdown"><summary x-text="selected.length ? selected.length + ' utilizzi selezionati' : 'Seleziona gli utilizzi'">Seleziona gli utilizzi</summary><div class="catalog-checkbox-list">@foreach($usageOptions as $usageOption)<label class="catalog-check"><input type="checkbox" name="catalog_usage[]" value="{{ $usageOption }}" x-model="selected" @checked(in_array($usageOption, $usageValues, true))><span>{{ $usageOption }}{{ in_array($usageOption, $attributeChoices['usage'], true) ? '' : ' (valore attuale)' }}</span></label>@endforeach</div></details><small>Apri il menu e seleziona uno o più utilizzi.</small></fieldset>
     </div>
 </section>
 <section class="catalog-form-section">

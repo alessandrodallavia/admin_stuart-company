@@ -65,9 +65,9 @@
                                         <figure class="min-w-0 max-w-[200px]">
                                             <div class="relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-light">
                                                 <img class="absolute inset-0 h-full w-full object-contain" src="{{ rtrim(config('services.public_site.url'), '/') . $preview['mockup'] }}" alt="{{ $item['name'] }} · {{ $preview['color'] }}" loading="lazy">
-                                                @if($preview['overlay'])<img class="absolute object-contain" alt="Grafica posizionata" src="{{ route('admin.ecommerce-orders.file', [$order, $key, $preview['position'], 'preview' => 1]) }}" style="left:{{ $preview['overlay']['left'] }}%;top:{{ $preview['overlay']['top'] }}%;width:{{ $preview['overlay']['width'] }}%;height:{{ $preview['overlay']['height'] }}%" loading="lazy">@endif
+                                                @foreach($preview['overlays'] ?? array_filter([$preview['overlay'] ?? null]) as $overlay)<img class="absolute object-contain" alt="Grafica posizionata" src="{{ route('admin.ecommerce-orders.file', [$order, $key, $overlay['slot'] ?? $preview['position'], 'preview' => 1]) }}" style="left:{{ $overlay['left'] }}%;top:{{ $overlay['top'] }}%;width:{{ $overlay['width'] }}%;height:{{ $overlay['height'] }}%" loading="lazy">@endforeach
                                             </div>
-                                            <figcaption class="mt-8 text-12 leading-relaxed text-gray">{{ $preview['color'] }} · {{ \App\Models\EcommerceOrder::POSITIONS[$preview['position']] }}</figcaption>
+                                            <figcaption class="mt-8 text-12 leading-relaxed text-gray">{{ $preview['color'] }} · {{ \App\Support\EcommercePrintSlots::label($preview['position']) }}</figcaption>
                                         </figure>
                                     @endforeach
                                 </div>
@@ -78,7 +78,7 @@
                             <div class="mt-20"><h4 class="text-12 font-semibold uppercase tracking-normal text-gray">File grafici</h4><div class="mt-12 space-y-10">
                                 @foreach($item['artworks'] as $side => $file)
                                     <div class="flex flex-wrap items-center justify-between gap-12 rounded-xl border border-gray-mid p-16">
-                                        <div class="min-w-0 flex-1"><p class="text-13 font-semibold">{{ \App\Models\EcommerceOrder::POSITIONS[$side] }}</p><p class="mt-4 break-all text-12 text-gray">{{ $file['name'] }}</p>
+                                        <div class="min-w-0 flex-1"><p class="text-13 font-semibold">{{ \App\Support\EcommercePrintSlots::label($side) }}</p><p class="mt-4 break-all text-12 text-gray">{{ $file['name'] }}</p>
                                             @if(isset($item['artwork_composition'][$side]))@php($drawing = $item['artwork_composition'][$side])<p class="mt-8 text-11 leading-relaxed text-gray">Dimensioni: {{ $drawing['width_cm'] }} × {{ $drawing['height_cm'] }} cm<br>Posizione nell’area: X {{ $drawing['x_cm'] }} · Y {{ $drawing['y_cm'] }} cm</p>@endif
                                         </div>
                                         <a class="catalog-button catalog-button-secondary" href="{{ route('admin.ecommerce-orders.file', [$order, $key, $side]) }}">Scarica file ↓</a>

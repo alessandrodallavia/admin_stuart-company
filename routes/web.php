@@ -61,7 +61,7 @@ Route::name('admin.')->group(function () {
         Route::middleware('admin.permission:leads.view')->group(function () {
             Route::get('/ecommerce-orders', [\App\Http\Controllers\Admin\EcommerceOrderController::class, 'index'])->name('ecommerce-orders.index');
             Route::get('/ecommerce-orders/{order}', [\App\Http\Controllers\Admin\EcommerceOrderController::class, 'show'])->name('ecommerce-orders.show');
-            Route::get('/ecommerce-orders/{order}/files/{item}/{position}', [\App\Http\Controllers\Admin\EcommerceOrderController::class, 'file'])->whereUuid('item')->whereIn('position', ['front', 'back', 'sleeve_left', 'sleeve_right'])->name('ecommerce-orders.file');
+            Route::get('/ecommerce-orders/{order}/files/{item}/{position}', [\App\Http\Controllers\Admin\EcommerceOrderController::class, 'file'])->whereUuid('item')->where('position', \App\Support\EcommercePrintSlots::PATTERN)->name('ecommerce-orders.file');
 
             Route::get('/checkout-orders', [CheckoutOrderController::class, 'index'])->name('checkout-orders.index');
             Route::get('/checkout-orders/{checkout}', [CheckoutOrderController::class, 'show'])->name('checkout-orders.show');
@@ -167,6 +167,7 @@ Route::name('admin.')->group(function () {
         });
 
         Route::middleware(['admin.permission:crm_catalog.view', 'admin.training.blocked'])->group(function () {
+            Route::get('/settings/crm-catalog/attributes', [\App\Http\Controllers\Admin\CrmProductAttributeController::class, 'index'])->name('crm-catalog.attributes.index');
             Route::get('/settings/crm-catalog/product-categories/{productCategory}/image', [CrmProductCategoryController::class, 'image'])->name('crm-catalog.product-categories.image');
             Route::get('/settings/crm-catalog/products/{product}/personalizations', [CrmProductPersonalizationController::class, 'index'])->name('crm-catalog.products.personalizations.index');
             Route::get('/settings/crm-catalog/mockup-assets', [CrmProductMockupController::class, 'asset'])->name('crm-catalog.mockup-assets.show');
@@ -177,6 +178,9 @@ Route::name('admin.')->group(function () {
         });
 
         Route::middleware(['admin.permission:crm_catalog.manage', 'admin.training.blocked'])->group(function () {
+            Route::post('/settings/crm-catalog/attributes', [\App\Http\Controllers\Admin\CrmProductAttributeController::class, 'store'])->name('crm-catalog.attributes.store');
+            Route::patch('/settings/crm-catalog/attributes/{attributeOption}', [\App\Http\Controllers\Admin\CrmProductAttributeController::class, 'update'])->name('crm-catalog.attributes.update');
+            Route::delete('/settings/crm-catalog/attributes/{attributeOption}', [\App\Http\Controllers\Admin\CrmProductAttributeController::class, 'destroy'])->name('crm-catalog.attributes.destroy');
             Route::patch('/settings/crm-catalog/products/{product}/personalizations', [CrmProductPersonalizationController::class, 'update'])->name('crm-catalog.products.personalizations.update');
             Route::patch('/settings/crm-catalog/products/{product}/mockups/{color}', [CrmProductMockupController::class, 'update'])->name('crm-catalog.products.mockups.update');
             Route::patch('/settings/crm-catalog/calculator/{slot}', [CrmCalculatorSlotController::class, 'update'])->name('crm-catalog.calculator.update');

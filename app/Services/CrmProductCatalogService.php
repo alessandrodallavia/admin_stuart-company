@@ -16,6 +16,13 @@ class CrmProductCatalogService
 {
     public function save(Request $request, ?CrmProduct $product = null): CrmProduct
     {
+        $managedChoices = app(CatalogAttributeOptions::class)->choices();
+        $attributeOptions = [];
+        foreach (['model', 'gender', 'fit', 'range'] as $attribute) {
+            $values = $attribute === 'model' ? \App\Models\CrmProductCategory::pluck('name')->all() : $managedChoices[$attribute];
+            $attributeOptions[$attribute] = array_values(array_unique([...$values, ...array_filter([$product?->{'catalog_'.$attribute}])]));
+            if (is_string($request->input('catalog_'.$attribute))) $request->merge(['catalog_'.$attribute => trim($request->input('catalog_'.$attribute))]);
+        }
         $data = $request->validate([
             'code' => ['required', 'string', 'max:100', Rule::unique('crm_products', 'code')->ignore($product)],
             'name' => ['required', 'string', 'max:255'],
@@ -23,10 +30,10 @@ class CrmProductCatalogService
             'unit_cost' => ['required', 'numeric', 'min:0'],
             'catalog_cover_path' => ['nullable', 'string', 'max:1024'],
             'catalog_description' => ['nullable', 'string', 'max:10000'],
-            'catalog_model' => ['nullable', 'string', 'max:255'],
-            'catalog_gender' => ['nullable', 'string', 'max:255'],
-            'catalog_fit' => ['nullable', 'string', 'max:255'],
-            'catalog_range' => ['nullable', 'string', 'max:255'],
+            'catalog_model' => ['nullable', 'string', Rule::in($attributeOptions['model'])],
+            'catalog_gender' => ['nullable', 'string', Rule::in($attributeOptions['gender'])],
+            'catalog_fit' => ['nullable', 'string', Rule::in($attributeOptions['fit'])],
+            'catalog_range' => ['nullable', 'string', Rule::in($attributeOptions['range'])],
             'catalog_composition' => ['nullable', 'string', 'max:255'],
             'catalog_dye' => ['nullable', 'string', 'max:255'],
             'catalog_weight_gsm' => ['nullable', 'integer', 'min:1', 'max:10000'],
@@ -41,6 +48,9 @@ class CrmProductCatalogService
             'catalog_size_chart.*.width' => ['nullable', 'numeric', 'gt:0', 'max:300'],
             'catalog_size_chart.*.length' => ['nullable', 'numeric', 'gt:0', 'max:300'],
             'catalog_size_chart.*.sleeve' => ['nullable', 'numeric', 'gt:0', 'max:300'],
+            'catalog_usage_present' => ['sometimes', 'boolean'],
+            'catalog_usage' => ['sometimes', 'array', 'max:20'],
+            'catalog_usage.*' => ['string', 'distinct', Rule::in([...$managedChoices['usage'], ...($product?->catalog_usage ?? [])])],
             'catalog_usage_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'crm_product_category_id' => ['nullable', 'integer', 'exists:crm_product_categories,id'],
             'crm_brand_id' => ['nullable', 'integer', 'exists:crm_brands,id'],
@@ -99,6 +109,7 @@ class CrmProductCatalogService
                 $data['catalog_size_chart'] = $columns ? ['columns' => array_values($columns), 'rows' => $data['catalog_size_chart']] : [];
             }
         }
+        if ($request->boolean('catalog_usage_present')) $data['catalog_usage'] = array_values($data['catalog_usage'] ?? []);
         if (empty($data['slug'])) {
             unset($data['slug']);
         }

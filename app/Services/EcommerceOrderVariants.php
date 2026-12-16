@@ -21,11 +21,12 @@ class EcommerceOrderVariants {
    $items[$key]['rows'] = $newRows;
    $previews = [];
    foreach ($product->colors->whereIn('id',array_column($newRows,'color_id')) as $color) {
-    foreach ($item['mode'] === 'neutral' ? ['front'] : array_keys($item['prints']) as $side) {
-     $path = $color->{'mockup_'.$side.'_path'};
+    foreach ($item['mode'] === 'neutral' ? ['front'] : array_unique(array_map([\App\Support\EcommercePrintSlots::class, 'side'], array_keys($item['prints']))) as $side) {
+     $path = $color->{'mockup_'.\App\Support\EcommercePrintSlots::side($side).'_path'};
      if (!$path || str_starts_with($path,'/') || str_contains($path,'\\') || in_array('..',explode('/',$path),true) || !in_array(strtolower(pathinfo($path,PATHINFO_EXTENSION)),['png','jpg','jpeg','webp'],true)) continue;
-     $original = collect($item['previews'])->firstWhere('position',$side);
-     $previews[] = ['color' => $color->name, 'position' => $side, 'mockup' => '/assets/images/landing/live-mockup/'.implode('/',array_map('rawurlencode',explode('/',$path))), 'overlay' => $original['overlay'] ?? null];
+     $originals = collect($item['previews'])->filter(fn ($preview) => \App\Support\EcommercePrintSlots::side($preview['position']) === $side);
+     $overlays = $originals->flatMap(fn ($preview) => collect($preview['overlays'] ?? array_filter([$preview['overlay'] ?? null]))->map(fn ($overlay) => ['slot' => $overlay['slot'] ?? $preview['position'], ...$overlay]))->unique('slot')->values()->all();
+     $previews[] = ['color' => $color->name, 'position' => $side, 'mockup' => '/assets/images/landing/live-mockup/'.implode('/',array_map('rawurlencode',explode('/',$path))), 'overlay' => $overlays[0] ?? null, 'overlays' => $overlays];
     }
    }
    $items[$key]['previews'] = $previews;

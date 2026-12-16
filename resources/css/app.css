@@ -646,3 +646,7 @@ input[type="file"] {
     .wa-quote-dialog .catalog-field select,
     .wa-quote-dialog .catalog-field textarea { font-size: 16px; }
 }
+
+.catalog-usage-dropdown { border:1px solid #dbe2eb; border-radius:8px; background:#fff; }
+.catalog-usage-dropdown summary { padding:12px 14px; cursor:pointer; color:#334155; font-size:12px; }
+.catalog-usage-dropdown .catalog-checkbox-list { padding:14px; border-top:1px solid #edf0f5; max-height:280px; overflow:auto; }

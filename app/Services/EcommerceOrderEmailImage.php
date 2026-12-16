@@ -37,17 +37,18 @@ class EcommerceOrderEmailImage
         imagefill($canvas, 0, 0, imagecolorallocate($canvas, 245, 245, 245));
         $this->contain($canvas, $source, 0, 0, 400, 500);
         imagedestroy($source);
-        $overlay = $preview['overlay'] ?? null;
-        $file = $item['artworks'][$preview['position']] ?? null;
-        if ($overlay && $file && str_starts_with($file['path'] ?? '', $order->uuid.'/') && !str_contains($file['path'], '\\') && !in_array('..', explode('/', $file['path']), true) && $disk->exists($file['path'])) {
-            $artwork = $this->image($disk->get($file['path']));
-            if ($artwork) {
-                $left = (int) round(max(-100, min(200, (float) ($overlay['left'] ?? 0))) * 4);
-                $top = (int) round(max(-100, min(200, (float) ($overlay['top'] ?? 0))) * 5);
-                $width = (int) round(max(0, min(200, (float) ($overlay['width'] ?? 0))) * 4);
-                $height = (int) round(max(0, min(200, (float) ($overlay['height'] ?? 0))) * 5);
-                if ($width > 0 && $height > 0) $this->contain($canvas, $artwork, $left, $top, $width, $height);
-                imagedestroy($artwork);
+        foreach ($preview['overlays'] ?? array_filter([$preview['overlay'] ?? null]) as $overlay) {
+            $file = $item['artworks'][$overlay['slot'] ?? $preview['position']] ?? null;
+            if ($overlay && $file && str_starts_with($file['path'] ?? '', $order->uuid.'/') && !str_contains($file['path'], '\\') && !in_array('..', explode('/', $file['path']), true) && $disk->exists($file['path'])) {
+                $artwork = $this->image($disk->get($file['path']));
+                if ($artwork) {
+                    $left = (int) round(max(-100, min(200, (float) ($overlay['left'] ?? 0))) * 4);
+                    $top = (int) round(max(-100, min(200, (float) ($overlay['top'] ?? 0))) * 5);
+                    $width = (int) round(max(0, min(200, (float) ($overlay['width'] ?? 0))) * 4);
+                    $height = (int) round(max(0, min(200, (float) ($overlay['height'] ?? 0))) * 5);
+                    if ($width > 0 && $height > 0) $this->contain($canvas, $artwork, $left, $top, $width, $height);
+                    imagedestroy($artwork);
+                }
             }
         }
         ob_start();

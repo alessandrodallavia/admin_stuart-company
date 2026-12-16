@@ -55,18 +55,37 @@
         <div class="catalog-chart-empty" x-show="columns.length === 0">Definisci prima almeno una misura nel passaggio 1.</div>
         <div class="catalog-chart-empty" x-show="columns.length > 0 && sizes.length === 0">Seleziona prima le taglie del prodotto nella sezione “Taglie disponibili”, qui sopra.</div>
         <div class="catalog-chart-empty" x-show="columns.length > 0 && sizes.length > 0 && rows.length === 0">Nessuna riga inserita. Premi “Aggiungi taglia alla tabella” per compilare la prima.</div>
-        <div class="catalog-chart-list">
-            <template x-for="(row, index) in rows" :key="index">
-                <div class="catalog-chart-size">
-                    <div class="catalog-chart-size-heading"><h5 x-text="row.size ? 'Taglia ' + row.size : 'Seleziona una taglia'"></h5><button type="button" class="catalog-button catalog-button-secondary catalog-chart-remove" @click="rows.splice(index, 1)">Rimuovi riga</button></div>
-                    <div class="catalog-chart-values">
-                        <label class="catalog-field"><span>Taglia del prodotto</span><select :name="`catalog_size_chart[${index}][size]`" x-model="row.size"><option value="">Seleziona taglia</option><template x-for="size in sizes" :key="size"><option :value="size" x-text="size" :selected="size === row.size"></option></template></select></label>
+        <div class="catalog-table-scroll mt-16 rounded-lg border border-slate-200" x-show="columns.length > 0 && rows.length > 0">
+            <table class="catalog-table">
+                <caption class="sr-only">Misure del prodotto per taglia, in centimetri</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Taglia</th>
                         <template x-for="(column, columnIndex) in columns" :key="columnIndex">
-                            <label class="catalog-field"><span x-text="(column || 'Misura ' + (columnIndex + 1)) + ' (cm)'"></span><input type="text" inputmode="decimal" maxlength="30" :name="`catalog_size_chart[${index}][values][${columnIndex}]`" x-model="row.values[columnIndex]" placeholder="Es. 52,5"></label>
+                            <th scope="col" x-text="(column || 'Misura ' + (columnIndex + 1)) + ' (cm)'"></th>
                         </template>
-                    </div>
-                </div>
-            </template>
+                        <th scope="col" class="catalog-number">Azioni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(row, index) in rows" :key="index">
+                        <tr>
+                            <td class="min-w-[160px]">
+                                <select :name="`catalog_size_chart[${index}][size]`" x-model="row.size" :aria-label="'Taglia della riga ' + (index + 1)">
+                                    <option value="">Seleziona taglia</option>
+                                    <template x-for="size in sizes" :key="size"><option :value="size" x-text="size" :selected="size === row.size"></option></template>
+                                </select>
+                            </td>
+                            <template x-for="(column, columnIndex) in columns" :key="columnIndex">
+                                <td class="min-w-[130px]">
+                                    <input type="text" inputmode="decimal" maxlength="30" :name="`catalog_size_chart[${index}][values][${columnIndex}]`" x-model="row.values[columnIndex]" :aria-label="(column || 'Misura ' + (columnIndex + 1)) + ' (cm), taglia ' + (row.size || 'riga ' + (index + 1))" placeholder="Es. 52,5">
+                                </td>
+                            </template>
+                            <td class="catalog-row-actions"><button type="button" class="catalog-button catalog-button-secondary" @click="rows.splice(index, 1)" :aria-label="'Rimuovi taglia ' + (row.size || 'riga ' + (index + 1))">Rimuovi</button></td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
         </div>
         <div class="catalog-chart-actions">
             <button type="button" class="catalog-button catalog-button-primary" :disabled="sizes.length === 0 || columns.length === 0" @click="rows.push({size: '', values: columns.map(() => '')})">+ Aggiungi taglia alla tabella</button>

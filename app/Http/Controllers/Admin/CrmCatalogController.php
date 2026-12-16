@@ -27,6 +27,7 @@ class CrmCatalogController extends Controller
         $search = trim($request->string('q')->toString());
 
         return view('admin.crm-catalog.index', [
+            'attributeChoices' => app(\App\Services\CatalogAttributeOptions::class)->choices(),
             'productCategories' => CrmProductCategory::with('parent')->withCount(['products', 'children'])->orderBy('sort_order')->orderBy('name')->get(),
             'categories' => LeadCategory::orderBy('sort_order')->orderBy('name')->get(),
             'brands' => CrmBrand::with('suppliers')->orderBy('name')->get(),

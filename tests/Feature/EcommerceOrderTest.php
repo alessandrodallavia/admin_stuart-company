@@ -481,6 +481,19 @@ class EcommerceOrderTest extends TestCase {
         $this->get(route('admin.ecommerce-orders.file', [$order, $key, 'front', 'preview' => 1]))->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->get(route('admin.ecommerce-orders.file', [$order, Str::uuid(), 'front']))->assertNotFound();
     }
+    public function test_multiple_files_on_the_same_side_have_separate_admin_downloads(): void {
+        Storage::fake('ecommerce_orders');
+        $order=$this->order(); $this->login(['*']);
+        Storage::disk('ecommerce_orders')->put('test/secondo.png',Storage::disk('ecommerce_orders')->get('test/logo.png'));
+        $items=$order->items; $key=array_key_first($items);
+        $items[$key]['artworks']['front_2']=['path'=>'test/secondo.png','name'=>'secondo.png'];
+        $items[$key]['previews'][]=[...$items[$key]['previews'][0],'position'=>'front_2'];
+        $order->update(['items'=>$items]);
+        $this->get(route('admin.ecommerce-orders.show',$order))->assertOk()->assertSee('Fronte · stampa 2')->assertSee('secondo.png');
+        $this->get(route('admin.ecommerce-orders.file',[$order,$key,'front_2']))->assertDownload('secondo.png');
+        $this->get(route('admin.ecommerce-orders.file',[$order,$key,'front_5']))->assertNotFound();
+    }
+
     public function test_order_pages_and_files_require_order_permissions(): void {
         Storage::fake('ecommerce_orders');
         $order = $this->order();
