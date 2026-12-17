@@ -24,6 +24,9 @@ class CrmCalculatorSlot extends Model
 
     public function getLabelAttribute(): string
     {
+        if ($this->family === 'hoodie_zip') {
+            return 'Zip senza cappuccio · '.ucfirst($this->quality);
+        }
         $model = ['hood' => 'Cappuccio', 'crewneck' => 'Girocollo', 'zip' => 'Zip', 'tshirt' => 'T-shirt'][$this->model] ?? $this->model;
 
         return $model.' · '.ucfirst($this->quality);

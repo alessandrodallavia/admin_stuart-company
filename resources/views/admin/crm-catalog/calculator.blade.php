@@ -12,8 +12,11 @@
         <a href="{{ route('admin.crm-catalog.index') }}" class="catalog-button catalog-button-secondary">Torna al catalogo</a>
     </header>
     <p class="catalog-tax-note">Calcolatore e configuratore usano i prodotti abilitati e visibili sul sito. Il preventivo WhatsApp usa tutte le associazioni con prodotti attivi, anche se nascosti sul sito. Le T-shirt mantengono il listino attuale finché non assegni il primo prodotto. Da quel momento le opzioni senza associazione abilitata richiedono un preventivo.</p>
-    @foreach(['hoodie' => 'Felpe', 'tshirt' => 'T-shirt'] as $family => $title)
+    @foreach(['hoodie' => 'Felpe', 'hoodie_zip' => 'Felpe - Zip senza cappuccio', 'tshirt' => 'T-shirt'] as $family => $title)
     <section class="catalog-surface" style="margin-top:24px" aria-labelledby="heading-{{ $family }}">
+        @if($family === 'hoodie_zip')
+            <p class="catalog-info">Associazione dedicata alla landing Zip senza cappuccio. Qui puoi scegliere Harlem (BS334) e abilitarla quando prodotto, prezzi e personalizzazioni sono pronti. Le associazioni delle altre landing felpe restano separate.</p>
+        @endif
         <div class="catalog-section-heading"><div><h2 id="heading-{{ $family }}">{{ $title }}</h2><p>{{ $family === 'tshirt' ? 'Scegli i prodotti per Economic, Basic e Premium, le lavorazioni consentite e le opzioni da abilitare. Le foto richiedono una corrispondenza verificata con il prodotto.' : 'Associazioni iniziali ricavate dal configuratore attuale.' }}</p></div></div>
         <div class="catalog-table-scroll"><table class="catalog-table"><thead><tr><th scope="col">Modello e qualità</th><th scope="col">Prodotto CRM</th><th scope="col">Lavorazioni consentite</th><th scope="col">Abilitazione sito</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead><tbody>
         @foreach($slots->where('family', $family) as $slot)

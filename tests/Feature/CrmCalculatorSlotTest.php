@@ -27,13 +27,17 @@ class CrmCalculatorSlotTest extends TestCase
         return $product;
     }
 
-    public function test_page_shows_twelve_slots_and_undecided_tshirts(): void
+    public function test_page_shows_separate_zip_slot_and_undecided_tshirts(): void
     {
-        $this->assertSame(12, CrmCalculatorSlot::count());
+        $this->assertSame(13, CrmCalculatorSlot::count());
         $this->assertSame(0, CrmCalculatorSlot::where('is_enabled_on_site', true)->count());
         $this->assertSame(3, CrmCalculatorSlot::where('family', 'tshirt')->whereNull('crm_product_id')->count());
         $this->actingAs($this->owner(), 'admin')->get(route('admin.crm-catalog.calculator.index'))
-            ->assertOk()->assertSee('Prodotti per calcolatore')->assertSee('Da scegliere')->assertSee('calculator-');
+            ->assertOk()->assertSee('Prodotti per calcolatore')->assertSee('Da scegliere')->assertSee('calculator-')
+            ->assertSee('Felpe - Zip senza cappuccio');
+        $dedicated = CrmCalculatorSlot::where('family', 'hoodie_zip')->sole();
+        $this->assertSame('Zip senza cappuccio · Basic', $dedicated->label);
+        $this->assertFalse($dedicated->is_enabled_on_site);
     }
 
     public function test_migration_associates_existing_hoodie_codes_without_enabling_them(): void
