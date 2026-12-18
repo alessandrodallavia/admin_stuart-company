@@ -69,6 +69,26 @@ class CrmCalculatorGroupsTest extends TestCase
         $this->assertSame('Basic', CrmCalculatorSlot::where('family', 'hoodie_zip')->sole()->quality_label);
     }
 
+    public function test_new_display_names_do_not_collide_with_legacy_internal_keys(): void
+    {
+        $group = CrmCalculatorGroup::where('key', 'hoodie_zip')->sole();
+        $harlem = CrmCalculatorSlot::where('family', 'hoodie_zip')->sole();
+        $product = CrmProduct::create(['code' => 'BS333', 'name' => 'Vega', 'is_active' => true]);
+        $input = ['model_label' => 'Zip', 'quality_label' => 'Basic', 'crm_product_id' => $product->id, 'sort_order' => 21];
+        $this->actingAs($this->owner(), 'admin')->post(route('admin.crm-catalog.calculator.slots.store', $group), $input)->assertSessionHasNoErrors();
+        $vega = CrmCalculatorSlot::where('family', $group->key)->where('crm_product_id', $product->id)->sole();
+        $this->assertSame('Zip · Basic', $vega->label);
+        $this->assertNotSame($harlem->model, $vega->model);
+        $this->assertSame('basic', $vega->quality);
+        $this->assertSame('Zip senza cappuccio · Basic', $harlem->fresh()->label);
+        $this->post(route('admin.crm-catalog.calculator.slots.store', $group), $input)->assertSessionHasErrors('quality_label');
+        $vega->update(['quality_label' => 'Standard']);
+        $harlem->update(['quality_label' => 'Standard']);
+        $this->post(route('admin.crm-catalog.calculator.slots.store', $group), $input)->assertSessionHasNoErrors();
+        $newQuality = CrmCalculatorSlot::where('family', $group->key)->where('model', $vega->model)->where('quality_label', 'Basic')->sole();
+        $this->assertNotSame('basic', $newQuality->quality);
+    }
+
     public function test_delete_guards_and_permissions(): void
     {
         $this->actingAs($this->owner(), 'admin');

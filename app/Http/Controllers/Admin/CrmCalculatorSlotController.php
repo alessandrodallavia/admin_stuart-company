@@ -120,8 +120,8 @@ class CrmCalculatorSlotController extends Controller
             'sort_order' => ['required', 'integer', 'min:0', 'max:9999'],
         ]);
         $slots = CrmCalculatorSlot::where('family', $group->key)->get();
-        $model = $slots->first(fn ($slot) => mb_strtolower($slot->model_label ?? '') === mb_strtolower($data['model_label']))?->model ?? Str::slug($data['model_label']);
-        $quality = $slots->first(fn ($slot) => mb_strtolower($slot->quality_label ?? '') === mb_strtolower($data['quality_label']))?->quality ?? Str::slug($data['quality_label']);
+        $model = $this->associationKey($slots, 'model', $data['model_label']);
+        $quality = $this->associationKey($slots, 'quality', $data['quality_label']);
         if (! $model || ! $quality || strlen($model) > 30 || strlen($quality) > 30) {
             throw ValidationException::withMessages(['model_label' => 'Usa nomi di modello e qualità più brevi, con lettere o numeri.']);
         }
@@ -135,6 +135,26 @@ class CrmCalculatorSlotController extends Controller
         $slot->save();
 
         return back()->with('status', 'Associazione creata disabilitata. Verifica il prodotto e abilitala da Modifica.');
+    }
+
+    private function associationKey($slots, string $field, string $label): string
+    {
+        $existing = $slots->first(fn ($slot) => mb_strtolower(trim($slot->{$field.'_label'} ?? '')) === mb_strtolower(trim($label)));
+        if ($existing) {
+            return $existing->$field;
+        }
+        $key = Str::slug($label);
+        if (! $key || strlen($key) > 30) {
+            return $key;
+        }
+        $candidate = $key;
+        $suffix = 2;
+        while ($slots->contains($field, $candidate)) {
+            $ending = '-'.$suffix++;
+            $candidate = substr($key, 0, 30 - strlen($ending)).$ending;
+        }
+
+        return $candidate;
     }
 
     public function destroySlot(CrmCalculatorSlot $slot): RedirectResponse
