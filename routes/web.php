@@ -184,6 +184,11 @@ Route::name('admin.')->group(function () {
             Route::patch('/settings/crm-catalog/products/{product}/personalizations', [CrmProductPersonalizationController::class, 'update'])->name('crm-catalog.products.personalizations.update');
             Route::patch('/settings/crm-catalog/products/{product}/mockups/{color}', [CrmProductMockupController::class, 'update'])->name('crm-catalog.products.mockups.update');
             Route::patch('/settings/crm-catalog/calculator/{slot}', [CrmCalculatorSlotController::class, 'update'])->name('crm-catalog.calculator.update');
+            Route::post('/settings/crm-catalog/calculator/groups', [CrmCalculatorSlotController::class, 'storeGroup'])->name('crm-catalog.calculator.groups.store');
+            Route::patch('/settings/crm-catalog/calculator/groups/{group}', [CrmCalculatorSlotController::class, 'updateGroup'])->name('crm-catalog.calculator.groups.update');
+            Route::post('/settings/crm-catalog/calculator/groups/{group}/slots', [CrmCalculatorSlotController::class, 'storeSlot'])->name('crm-catalog.calculator.slots.store');
+            Route::delete('/settings/crm-catalog/calculator/{slot}', [CrmCalculatorSlotController::class, 'destroySlot'])->name('crm-catalog.calculator.slots.destroy');
+            Route::delete('/settings/crm-catalog/calculator/groups/{group}', [CrmCalculatorSlotController::class, 'destroyGroup'])->name('crm-catalog.calculator.groups.destroy');
             Route::post('/settings/crm-catalog/brands', [CrmCatalogDirectoryController::class, 'storeBrand'])->name('crm-catalog.brands.store');
             Route::patch('/settings/crm-catalog/brands/{brand}', [CrmCatalogDirectoryController::class, 'updateBrand'])->name('crm-catalog.brands.update');
             Route::delete('/settings/crm-catalog/brands/{brand}', [CrmCatalogDirectoryController::class, 'destroyBrand'])->name('crm-catalog.brands.destroy');

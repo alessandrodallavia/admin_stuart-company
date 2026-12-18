@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class CrmCalculatorSlot extends Model
 {
-    protected $fillable = ['crm_product_id', 'is_enabled_on_site'];
+    protected $fillable = ['crm_product_id', 'is_enabled_on_site', 'model_label', 'quality_label', 'sort_order'];
 
     protected $casts = ['is_enabled_on_site' => 'boolean'];
 
@@ -24,6 +24,9 @@ class CrmCalculatorSlot extends Model
 
     public function getLabelAttribute(): string
     {
+        if ($this->model_label && $this->quality_label) {
+            return $this->model_label.' · '.$this->quality_label;
+        }
         if ($this->family === 'hoodie_zip') {
             return 'Zip senza cappuccio · '.ucfirst($this->quality);
         }
