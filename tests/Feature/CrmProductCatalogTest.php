@@ -319,6 +319,28 @@ class CrmProductCatalogTest extends TestCase
         $this->assertNotContains('Copertina', $product->missingCatalogInformation());
     }
 
+    public function test_catalog_warning_identifies_blank_color_codes_and_missing_size_chart(): void
+    {
+        $product = new CrmProduct();
+        $color = new \App\Models\CrmProductColor(['name' => 'Nero', 'code' => '   ']);
+        $product->setRelation('colors', collect([$color]));
+        $product->setRelation('sizes', collect());
+        $product->setRelation('supplierDetails', collect());
+        $this->assertContains('Codice colore: Nero', $product->missingCatalogInformation());
+        $this->assertContains('Guida taglie', $product->missingCatalogInformation());
+        $color->code = 'BK';
+        $this->assertNotContains('Codice colore: Nero', $product->missingCatalogInformation());
+
+        foreach ([[], ['columns' => ['Petto'], 'rows' => []], ['columns' => ['Petto'], 'rows' => [['size' => 'M', 'values' => ['']]]]] as $chart) {
+            $product->catalog_size_chart = $chart;
+            $this->assertContains('Guida taglie', $product->missingCatalogInformation());
+        }
+        foreach ([['columns' => ['Petto'], 'rows' => [['size' => 'M', 'values' => ['52']]]], [['size' => 'M', 'width' => 52]]] as $chart) {
+            $product->catalog_size_chart = $chart;
+            $this->assertNotContains('Guida taglie', $product->missingCatalogInformation());
+        }
+    }
+
     private function productData(): array
     {
         return ['code' => 'TS01', 'name' => 'T-shirt test', 'unit_cost' => 4];

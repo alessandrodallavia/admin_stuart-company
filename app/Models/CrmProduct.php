@@ -40,6 +40,7 @@ class CrmProduct extends Model
         if ($this->sizes->isEmpty()) $missing[] = 'Taglie';
         if ($this->colors->isEmpty()) $missing[] = 'Immagini prodotto';
         foreach ($this->colors as $color) {
+            if (blank($color->code)) $missing[] = 'Codice colore: '.($color->name ?: 'colore senza nome');
             $sides = [];
             if (blank($color->mockup_front_path)) $sides[] = 'fronte';
             if (blank($color->mockup_back_path)) $sides[] = 'retro';
@@ -49,6 +50,16 @@ class CrmProduct extends Model
             if (blank($this->{$field})) $missing[] = $label;
         }
         if (empty($this->catalog_usage)) $missing[] = 'Utilizzi';
+        $chart = $this->catalog_size_chart ?? [];
+        $hasSizeChart = collect($chart['rows'] ?? $chart)->contains(function ($row) use ($chart) {
+            if (! is_array($row) || blank($row['size'] ?? null)) return false;
+            $measurements = isset($chart['rows'])
+                ? array_intersect_key($row['values'] ?? [], $chart['columns'] ?? [])
+                : array_intersect_key($row, array_flip(['width', 'length', 'sleeve']));
+
+            return collect($measurements)->contains(fn ($value) => filled($value));
+        });
+        if (! $hasSizeChart) $missing[] = 'Guida taglie';
         if (blank($this->catalog_composition) && ! $this->supplierDetails->contains(fn ($detail) => filled($detail->composition))) $missing[] = 'Composizione';
         if (! $this->catalog_weight_gsm && ! $this->supplierDetails->contains(fn ($detail) => $detail->weight_gsm > 0)) $missing[] = 'Grammatura';
 
