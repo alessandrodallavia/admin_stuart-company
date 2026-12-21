@@ -38,6 +38,13 @@ class CrmProduct extends Model
         $missing = [];
         if ($this->colors->isEmpty()) $missing[] = 'Colori';
         if ($this->sizes->isEmpty()) $missing[] = 'Taglie';
+        if ($this->colors->isEmpty()) $missing[] = 'Immagini prodotto';
+        foreach ($this->colors as $color) {
+            $sides = [];
+            if (blank($color->mockup_front_path)) $sides[] = 'fronte';
+            if (blank($color->mockup_back_path)) $sides[] = 'retro';
+            if ($sides) $missing[] = 'Immagini '.($color->name ?: $color->code).': '.implode(' e ', $sides);
+        }
         foreach (['crm_product_category_id' => 'Categoria', 'crm_brand_id' => 'Brand', 'catalog_model' => 'Modello', 'catalog_gender' => 'Per chi', 'catalog_fit' => 'Vestibilità', 'catalog_range' => 'Fascia prodotto', 'catalog_dye' => 'Tintura e finitura', 'catalog_description' => 'Descrizione'] as $field => $label) {
             if (blank($this->{$field})) $missing[] = $label;
         }

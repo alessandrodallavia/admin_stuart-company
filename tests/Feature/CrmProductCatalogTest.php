@@ -301,6 +301,24 @@ class CrmProductCatalogTest extends TestCase
         $this->assertNotContains('Grammatura', $product->missingCatalogInformation());
     }
 
+    public function test_catalog_warning_identifies_missing_images_for_each_color(): void
+    {
+        $product = new CrmProduct();
+        $product->setRelation('sizes', collect());
+        $product->setRelation('supplierDetails', collect());
+        $product->setRelation('colors', collect());
+        $this->assertContains('Immagini prodotto', $product->missingCatalogInformation());
+
+        $color = new \App\Models\CrmProductColor(['name' => 'Nero']);
+        $product->setRelation('colors', collect([$color]));
+        $this->assertContains('Immagini Nero: fronte e retro', $product->missingCatalogInformation());
+        $color->mockup_front_path = 'nero-fronte.png';
+        $this->assertContains('Immagini Nero: retro', $product->missingCatalogInformation());
+        $color->mockup_back_path = 'nero-retro.png';
+        $this->assertSame([], array_values(array_filter($product->missingCatalogInformation(), fn ($label) => str_starts_with($label, 'Immagini'))));
+        $this->assertNotContains('Copertina', $product->missingCatalogInformation());
+    }
+
     private function productData(): array
     {
         return ['code' => 'TS01', 'name' => 'T-shirt test', 'unit_cost' => 4];
