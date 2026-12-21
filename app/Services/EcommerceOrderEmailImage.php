@@ -39,8 +39,9 @@ class EcommerceOrderEmailImage
         imagedestroy($source);
         foreach ($preview['overlays'] ?? array_filter([$preview['overlay'] ?? null]) as $overlay) {
             $file = $item['artworks'][$overlay['slot'] ?? $preview['position']] ?? null;
-            if ($overlay && $file && str_starts_with($file['path'] ?? '', $order->uuid.'/') && !str_contains($file['path'], '\\') && !in_array('..', explode('/', $file['path']), true) && $disk->exists($file['path'])) {
-                $artwork = $this->image($disk->get($file['path']));
+            $imagePath = $file['preview_path'] ?? $file['path'] ?? '';
+            if ($overlay && $file && str_starts_with($imagePath, $order->uuid.'/') && !str_contains($imagePath, '\\') && !in_array('..', explode('/', $imagePath), true) && $disk->exists($imagePath)) {
+                $artwork = $this->image($disk->get($imagePath));
                 if ($artwork) {
                     $left = (int) round(max(-100, min(200, (float) ($overlay['left'] ?? 0))) * 4);
                     $top = (int) round(max(-100, min(200, (float) ($overlay['top'] ?? 0))) * 5);

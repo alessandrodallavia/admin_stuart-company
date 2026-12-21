@@ -116,9 +116,11 @@ class EcommerceOrderController extends Controller {
         $disk = Storage::disk('ecommerce_orders');
         abort_unless($file && $disk->exists($file['path']), 404);
         if ($request->boolean('preview')) {
-            $mime = $disk->mimeType($file['path']);
+            $previewPath = $file['preview_path'] ?? $file['path'];
+            abort_unless($disk->exists($previewPath), 404);
+            $mime = $disk->mimeType($previewPath);
             abort_unless(in_array($mime, ['image/png', 'image/jpeg'], true), 404);
-            return $disk->response($file['path'], null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
+            return $disk->response($previewPath, null, ['Content-Type' => $mime, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
         }
         return $disk->download($file['path'], $file['name'], ['X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, no-store']);
     }

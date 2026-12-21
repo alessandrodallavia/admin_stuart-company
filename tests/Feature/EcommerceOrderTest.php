@@ -481,6 +481,17 @@ class EcommerceOrderTest extends TestCase {
         $this->get(route('admin.ecommerce-orders.file', [$order, $key, 'front', 'preview' => 1]))->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->get(route('admin.ecommerce-orders.file', [$order, Str::uuid(), 'front']))->assertNotFound();
     }
+    public function test_design_original_download_is_separate_from_its_png_preview(): void {
+        Storage::fake('ecommerce_orders');
+        $order=$this->order(); $this->login(['*']);
+        $items=$order->items; $key=array_key_first($items);
+        Storage::disk('ecommerce_orders')->put('test/logo.ai', '%PDF-1.7 example');
+        $items[$key]['artworks']['front']=['path'=>'test/logo.ai','name'=>'logo.ai','preview_path'=>'test/logo.png'];
+        $order->update(['items'=>$items]);
+        $this->get(route('admin.ecommerce-orders.file',[$order,$key,'front']))->assertDownload('logo.ai');
+        $this->get(route('admin.ecommerce-orders.file',[$order,$key,'front','preview'=>1]))->assertOk()->assertHeader('Content-Type','image/png');
+    }
+
     public function test_multiple_files_on_the_same_side_have_separate_admin_downloads(): void {
         Storage::fake('ecommerce_orders');
         $order=$this->order(); $this->login(['*']);
