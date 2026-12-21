@@ -74,14 +74,26 @@ class CrmCatalogController extends Controller
     {
         $catalog->save($request);
 
-        return back()->with('status', 'Prodotto salvato.');
+        return $this->productReturn($request)->with('status', 'Prodotto salvato.');
     }
 
     public function updateProduct(Request $request, CrmProduct $product, CrmProductCatalogService $catalog): RedirectResponse
     {
         $catalog->save($request, $product);
 
-        return back()->with('status', 'Prodotto modificato.');
+        return $this->productReturn($request)->with('status', 'Prodotto modificato.');
+    }
+
+    private function productReturn(Request $request): RedirectResponse
+    {
+        if (! $request->has('catalog_return_q')) return back();
+
+        return redirect()->route('admin.crm-catalog.index', array_filter([
+            'section' => 'products',
+            'q' => $request->string('catalog_return_q')->toString(),
+            'brand' => $request->string('catalog_return_brand')->toString(),
+            'visibility' => $request->string('catalog_return_visibility')->toString(),
+        ], fn ($value) => $value !== ''));
     }
 
     public function destroyProduct(CrmProduct $product): RedirectResponse

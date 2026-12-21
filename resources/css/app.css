@@ -650,3 +650,7 @@ input[type="file"] {
 .catalog-usage-dropdown { border:1px solid #dbe2eb; border-radius:8px; background:#fff; }
 .catalog-usage-dropdown summary { padding:12px 14px; cursor:pointer; color:#334155; font-size:12px; }
 .catalog-usage-dropdown .catalog-checkbox-list { padding:14px; border-top:1px solid #edf0f5; max-height:280px; overflow:auto; }
+
+.catalog-missing-info { position: relative; display: inline-flex; color: #dc2626; cursor: help; }
+.catalog-missing-info [role="tooltip"] { display: none; position: absolute; z-index: 20; right: 0; bottom: calc(100% + 8px); width: 280px; max-width: 70vw; padding: 10px 12px; border-radius: 8px; background: #991b1b; color: white; font-size: 13px; font-weight: 400; white-space: normal; }
+.catalog-missing-info:hover [role="tooltip"], .catalog-missing-info:focus [role="tooltip"] { display: block; }

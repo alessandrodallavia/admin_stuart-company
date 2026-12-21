@@ -275,6 +275,32 @@ class CrmProductCatalogTest extends TestCase
         $this->assertDatabaseCount('crm_products', 0);
     }
 
+    public function test_product_save_returns_to_catalog_with_search_and_filters(): void
+    {
+        $this->actingAs($this->admin(), 'admin');
+        $return = ['catalog_return_q' => 'T-shirt', 'catalog_return_brand' => '12', 'catalog_return_visibility' => 'hidden'];
+        $expected = route('admin.crm-catalog.index', ['section' => 'products', 'q' => 'T-shirt', 'brand' => '12', 'visibility' => 'hidden']);
+        $this->post(route('admin.crm-catalog.products.store'), [...$this->productData(), ...$return])->assertRedirect($expected)->assertSessionHasNoErrors();
+        $product = CrmProduct::firstOrFail();
+        $this->patch(route('admin.crm-catalog.products.update', $product), [...$this->productData(), ...$return])->assertRedirect($expected)->assertSessionHasNoErrors();
+        $this->get($expected)->assertOk()->assertSee('value="hidden" selected', false);
+    }
+
+    public function test_catalog_warning_lists_missing_information_and_uses_supplier_specs(): void
+    {
+        $product = new CrmProduct();
+        $product->setRelation('colors', collect());
+        $product->setRelation('sizes', collect());
+        $product->setRelation('supplierDetails', collect());
+        $this->assertContains('Colori', $product->missingCatalogInformation());
+        $this->assertContains('Taglie', $product->missingCatalogInformation());
+        $this->assertContains('Utilizzi', $product->missingCatalogInformation());
+        $this->assertContains('Grammatura', $product->missingCatalogInformation());
+        $product->setRelation('supplierDetails', collect([(object) ['composition' => 'Cotone', 'weight_gsm' => 180]]));
+        $this->assertNotContains('Composizione', $product->missingCatalogInformation());
+        $this->assertNotContains('Grammatura', $product->missingCatalogInformation());
+    }
+
     private function productData(): array
     {
         return ['code' => 'TS01', 'name' => 'T-shirt test', 'unit_cost' => 4];

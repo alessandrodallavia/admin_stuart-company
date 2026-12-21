@@ -132,7 +132,28 @@ function initializeCatalog() {
         const empty = root.querySelector('[data-catalog-filter-empty]');
         if (empty) empty.hidden = count > 0;
     };
-    root.querySelectorAll('[data-catalog-brand-filter], [data-catalog-visibility-filter]').forEach((select) => select.addEventListener('change', filterProducts));
+    root.querySelectorAll('[data-catalog-brand-filter], [data-catalog-visibility-filter]').forEach((select) => select.addEventListener('change', () => {
+        const url = new URL(window.location.href);
+        root.querySelectorAll('[data-catalog-brand-filter], [data-catalog-visibility-filter]').forEach((filter) => {
+            if (filter.value) url.searchParams.set(filter.name, filter.value);
+            else url.searchParams.delete(filter.name);
+        });
+        window.history.replaceState(null, '', url);
+        filterProducts();
+    }));
+    root.addEventListener('submit', (event) => {
+        if (event.target.method.toLowerCase() !== 'post') return;
+        ['brand', 'visibility', 'q'].forEach((key) => {
+            let input = event.target.querySelector(`[name="catalog_return_${key}"]`);
+            if (!input) {
+                input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = `catalog_return_${key}`;
+                event.target.append(input);
+            }
+            input.value = new URL(window.location.href).searchParams.get(key) || '';
+        });
+    });
     filterProducts();
     const restoredDialog = root.dataset.restoreDialog;
     if (restoredDialog) {

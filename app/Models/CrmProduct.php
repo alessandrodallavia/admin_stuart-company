@@ -33,6 +33,21 @@ class CrmProduct extends Model
         });
     }
 
+    public function missingCatalogInformation(): array
+    {
+        $missing = [];
+        if ($this->colors->isEmpty()) $missing[] = 'Colori';
+        if ($this->sizes->isEmpty()) $missing[] = 'Taglie';
+        foreach (['crm_product_category_id' => 'Categoria', 'crm_brand_id' => 'Brand', 'catalog_model' => 'Modello', 'catalog_gender' => 'Per chi', 'catalog_fit' => 'Vestibilità', 'catalog_range' => 'Fascia prodotto', 'catalog_dye' => 'Tintura e finitura', 'catalog_description' => 'Descrizione'] as $field => $label) {
+            if (blank($this->{$field})) $missing[] = $label;
+        }
+        if (empty($this->catalog_usage)) $missing[] = 'Utilizzi';
+        if (blank($this->catalog_composition) && ! $this->supplierDetails->contains(fn ($detail) => filled($detail->composition))) $missing[] = 'Composizione';
+        if (! $this->catalog_weight_gsm && ! $this->supplierDetails->contains(fn ($detail) => $detail->weight_gsm > 0)) $missing[] = 'Grammatura';
+
+        return $missing;
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(CrmProductCategory::class, 'crm_product_category_id');
